@@ -2,17 +2,7 @@ import {useRef,useState,useEffect} from 'react';
 import { Camera, ImagePlus, ScanLine } from 'lucide-react';
 import './reader.css';
 
-export type Reading={name:string,batch:string,expiry:string,units:number};
-const empty={name:'',batch:'',expiry:'',units:0};
-
-function parse(text:string):Reading {
- const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);
- const name=lines.find(x=>/\b(mg|ml|iu|pcm|ors|paracetamol|amoxicillin|insulin|oxytocin|ceftriaxone)\b/i.test(x)||/\dmg/i.test(x))||'';
- const batch=text.match(/\bbatch(?:\s+no\.?)?[ :#-]+([A-Z0-9-]+)/i)?.[1]||'';
- const expiry=text.match(/\bexp(?:iry)?[ :]+(\d{4}-\d\d-\d\d)/i)?.[1]||'';
- const units=Number(text.match(/\b(?:qty|units|quantity)[ :]+(\d+)\b/i)?.[1]||0);
- return {name:name.slice(0,100),batch,expiry,units};
-}
+import {parse,empty,type Reading} from './labelParser';
 
 export function PhotoReader({onRead,locked}:{onRead:(value:Reading,busy:boolean)=>void;locked:boolean}){
  const canvas=useRef<HTMLCanvasElement>(null);
@@ -51,7 +41,7 @@ export function PhotoReader({onRead,locked}:{onRead:(value:Reading,busy:boolean)
    if(!alive.current)return;
    const {data}=await worker.recognize(c);
    setText(data.text.trim());result=parse(data.text);
-   report(result.name?'Check the name and strength below':'Type the medicine name below or try a clearer photo');
+   report(result.name?'Check the name and strength below':'No reliable single entry. Review the text. Crop to one label or enter fields manually.');
   }catch{report('Could not read image. Try a smaller JPG or PNG (up to 12 MB), or type below.')}
   finally{void worker?.terminate();if(alive.current){setBusy(false);onRead(result,false)}}
  }

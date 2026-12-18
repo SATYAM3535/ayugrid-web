@@ -136,7 +136,7 @@ def verify_register_entry(db: Session, raw_name: str) -> MedGemmaResult:
     direct = by_code.get(upper) or by_legacy.get(upper)
     if not direct:
         for d in drugs:
-            if d.generic_name.lower() in cleaned.lower():
+            if re.search(rf"(?<!\w){re.escape(d.generic_name.lower())}(?![a-z])", cleaned.lower()):
                 direct = d
                 break
 
@@ -158,7 +158,7 @@ def verify_register_entry(db: Session, raw_name: str) -> MedGemmaResult:
 
     lower = cleaned.lower()
     for alias, edl_code in CLINICAL_ALIASES.items():
-        if alias in lower and edl_code in by_code:
+        if re.search(rf"(?<!\w){re.escape(alias)}(?![a-z])", lower) and edl_code in by_code:
             d = by_code[edl_code]
             storage = (
                 "2–8°C Cold-Chain (ILR required)"

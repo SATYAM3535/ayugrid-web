@@ -2,10 +2,14 @@
 
 [Open the synthetic console](https://ayugrid-web.onrender.com/) · [Demo and backend walkthrough](EXPO.md)
 
-Faculty can inspect the district without signing in. Staff sign in separately to approve, dispatch and receive transfers. This deployment uses resettable synthetic records. Avoid entering confidential information.
+[Developer map and troubleshooting](docs/MAINTENANCE.md) · [OCR evidence and limitations](docs/OCR.md)
+
+**Prototype boundaries** | Synthetic SQLite demo. No government connection. The optional model may be unavailable. Staff must verify catalogue suggestions. The audit table is not tamper-proof.
+
+Visitors can inspect the district without signing in. Staff sign in separately to approve, dispatch and receive transfers. This deployment uses resettable synthetic records. Avoid entering confidential information.
 
 
-AyuGrid Web is a modular, database-backed public-health supply chain decision-support application aligned with **e-Aushadhi / DVDMS** operational workflows. It combines FEFO batch stock ledgers, deterministic burn-rate math, two-stage **Google OR-Tools CBC** district redistribution optimization, **MedGemma / NLEM EDL** verification with mandatory human confirmation, interactive road-route GIS mapping, and an immutable movement/approval audit trail.
+AyuGrid Web is a modular, database-backed public-health supply chain decision-support application aligned with **e-Aushadhi / DVDMS** operational workflows. It combines FEFO batch stock ledgers, deterministic burn-rate math, two-stage **Google OR-Tools CBC** district redistribution optimization, **MedGemma / NLEM EDL** verification with mandatory human confirmation, interactive road-route GIS mapping, and a database-backed movement and approval history.
 
 ## Key Capabilities
 

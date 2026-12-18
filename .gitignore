@@ -34,3 +34,7 @@ Thumbs.db
 *.tsbuildinfo
 
 frontend/public/assets/ocr/
+
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
