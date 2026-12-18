@@ -61,7 +61,8 @@ def serialize_voucher(
         if (batch is not None and drug_by_id is not None)
         else (db.query(DrugMaster).filter(DrugMaster.id == batch.drug_id).first() if batch else None)
     )
-    coords = get_road_route(donor.lat, donor.lng, rec.lat, rec.lng).coordinates if (donor and rec) else []
+    road = get_road_route(donor.lat, donor.lng, rec.lat, rec.lng) if donor and rec else None
+    coords = road.coordinates if road else []
 
     return {
         "id": v.id,
@@ -94,6 +95,7 @@ def serialize_voucher(
         "hold_reason": v.hold_reason,
         "decision_reason": v.decision_reason,
         "route_coordinates": coords,
+        "route_source": road.route_source if road else "unavailable",
     }
 
 

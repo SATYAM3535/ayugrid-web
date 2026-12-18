@@ -61,6 +61,7 @@ function readStoredLocale(): LocaleCode {
 }
 
 export function App() {
+  const [journey,setJourney]=useState('');
   const [activeSection, setActiveSection] = useState<SectionId>('cmo');
   const [locale, setLocale] = useState<LocaleCode>(() => readStoredLocale());
   const [selectedState, setSelectedState] = useState<string>('Karnataka');
@@ -419,7 +420,7 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#0F172A]">
+    <div className="console min-h-screen">
       {/* Top Navy Bar + 5 Dedicated Section Tabs */}
       <header className="sticky top-0 z-20 border-b border-slate-300 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0F2942] px-6 py-2.5 text-white">
@@ -429,7 +430,7 @@ export function App() {
             </div>
             <div>
               <h1 className="text-sm font-bold tracking-tight text-white">
-                {t(locale, 'appTitle')}
+                AyuGrid <span>{locale==='en'?'District medicine network':t(locale, 'appTitle')}</span>
               </h1>
               <p className="text-[11px] text-slate-300">{t(locale, 'appSubtitle')}</p>
             </div>
@@ -449,7 +450,7 @@ export function App() {
                   sseConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
                 }`}
               />
-              <span>{sseConnected ? 'LIVE SSE' : 'SYNCING'}</span>
+              <span>{sseConnected ? 'CONNECTED' : 'SYNCING'}</span>
             </div>
 
             <StaffAccess role={staff} change={r=>{setStaff(r);setActiveFacilityCode('ALL');setBanner(null)}}/>
@@ -479,9 +480,9 @@ export function App() {
               const active = activeSection === sec.id;
               return (
                 <button
-                  key={sec.id}
+                  key={sec.id} aria-current={active?'page':undefined}
                   type="button"
-                  onClick={() => setActiveSection(sec.id)}
+                  onClick={() => {setActiveSection(sec.id);window.scrollTo(0,0)}}
                   className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? 'border-[#0F2942] bg-[#0F2942] text-white'
@@ -571,10 +572,10 @@ export function App() {
           </div>
         )}
 
-        <div className="text-xs font-semibold text-slate-600">Synthetic data only · {staff ? role.roleTitle : 'Read-only preview. Staff sign-in required to change records.'}</div>
-        {activeSection==='cmo' && <DistrictStory district={selectedDistrict} data={cmoOverview?.district===selectedDistrict?cmoOverview:null} open={setActiveSection}/>}
+        <div className="text-xs font-semibold text-slate-600">Synthetic data only · {staff ? role.roleTitle : 'Visitor access · Sign in to change records.'}</div>
+        {activeSection==='cmo' && <DistrictStory choice={journey} select={setJourney} district={selectedDistrict} data={cmoOverview?.district===selectedDistrict?cmoOverview:null} open={setActiveSection}/>}
         {/* Live KPI Strip */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <section className="totals grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" hidden={activeSection==='transport'}>
           <div className="rounded border border-slate-300 bg-white p-3">
             <div className="text-[11px] font-bold uppercase text-slate-500">
               {t(locale, 'kpiFacilities')}
@@ -659,9 +660,9 @@ export function App() {
         )}
 
         {activeSection === 'transport' && (
-          <TransportSection
+          <TransportSection choice={journey} select={setJourney} key={selectedState+selectedDistrict}
             facilities={facilities}
-            transfers={cmoOverview?.transfers ?? []}
+            transfers={cmoOverview?.district===selectedDistrict?cmoOverview.transfers:[]}
             role={role}
             activeFacilityCode={activeFacilityCode}
             locale={locale}

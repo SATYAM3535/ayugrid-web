@@ -26,11 +26,11 @@ export function mountRoute(canvas: HTMLCanvasElement, paused: () => boolean) {
   });
   sun.shadow.bias = -0.0005;
   scene.add(sun, new T.HemisphereLight(0xffffff, 0xc4e1ed, 1.85));
-  const navy = 0x17384d,
-    teal = 0x007973,
+  const navy = 0x063e33,
+    teal = 0x007c58,
     white = 0xfff9ea,
     glass = 0x476e82,
-    orange = 0xe88a36;
+    orange = 0xffbd29;
   function mesh(
     parent: T.Object3D,
     geo: T.BufferGeometry,
@@ -61,8 +61,8 @@ export function mountRoute(canvas: HTMLCanvasElement, paused: () => boolean) {
     return mesh(p, new T.BoxGeometry(w, h, d), c, x, y, z);
   }
   box(scene, 0x8eaaa2, 0, -0.33, 0, 14, 0.48, 5.6);
-  box(scene, 0xc7dccc, 0, -0.06, 0, 14, 0.12, 5.6);
-  box(scene, 0x455967, 0, 0.025, 1.5, 14, 0.05, 1.45);
+  box(scene, 0xd3e6ad, 0, -0.06, 0, 14, 0.12, 5.6);
+  box(scene, 0x354f46, 0, 0.025, 1.5, 14, 0.05, 1.45);
   for (let i = -6; i <= 6; i++)
     box(scene, white, i, 0.055, 1.5, 0.46, 0.012, 0.045);
   for (const side of [-1, 1]) {
@@ -118,6 +118,12 @@ export function mountRoute(canvas: HTMLCanvasElement, paused: () => boolean) {
   box(van, teal, -0.26, 0.74, 0.428, 0.12, 0.42, 0.03);
   box(van, teal, -0.26, 0.74, -0.428, 0.12, 0.42, 0.03);
   box(van, teal, -0.26, 0.74, -0.428, 0.42, 0.12, 0.03);
+  box(van,0xffc928,0.26,1.18,0,.15,.1,.55);
+  for(const side of [-1,1]){
+    box(van,0xffca35,-.25,.41,.426*side,1.36,.09,.015);
+    box(van,0xfff3b1,1.14,.41,.26*side,.04,.13,.19);
+    box(van,0xea5539,-.95,.43,.29*side,.04,.2,.1);
+  }
   const wheels: T.Mesh[] = [];
   for (const x of [-0.58, 0.78])
     for (const z of [-0.42, 0.42]) {

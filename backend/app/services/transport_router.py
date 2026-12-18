@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 import time
 import urllib.error
 import urllib.request
@@ -23,6 +24,8 @@ class RoadRouteResult:
 
 _ROUTE_CACHE: Dict[Tuple[float, float, float, float], RoadRouteResult] = {}
 _OSRM_COOLDOWN_UNTIL: float = 0.0
+# Snapshot of the synthetic Raichur demonstration's OpenStreetMap / OSRM routes.
+_DEMO_ROADS = json.loads(Path(__file__).with_name("raichur_routes.json").read_text())
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -75,6 +78,12 @@ def get_road_route(
                 return res
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError):
             _OSRM_COOLDOWN_UNTIL = time.monotonic() + 120.0
+
+    cached = _DEMO_ROADS.get(",".join(format(n, ".5f") for n in key))
+    if cached:
+        result = RoadRouteResult(cached[0], cached[1], "demo_snapshot", cached[2])
+        _ROUTE_CACHE[key] = result
+        return result
 
     straight_km = haversine_km(origin_lat, origin_lng, dest_lat, dest_lng)
     road_km = round(max(1.0, straight_km * 1.25), 2)

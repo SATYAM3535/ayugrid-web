@@ -34,3 +34,9 @@ Staff passwords are generated separately. The repository contains salted scrypt 
 ## Verification
 
 Use Python 3.12 and Node 20. In backend, install requirements and run python -m pytest tests -q. In frontend, run npm ci then npm run build. Start the combined service from backend with python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 and set FRONTEND_ORIGIN to http://127.0.0.1:8000 for local sign-in. The automated role test uses a disposable database and independent random passwords.
+
+## Demonstrating a route
+
+Choose Explore route, pause the simulated vehicle and scrub along the road. The speed control changes playback time only. A hold blocks animation. Road geometry comes from OSRM or a saved Raichur demo route based on [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Straight lines indicate estimates when geometry is unavailable. Never use this display for emergency navigation.
+
+GPS is optional and reads the viewing device only. The route display does not upload fixes to the application server. Stop tracking before projecting the screen. Remote fleet tracking would require an authenticated driver feed.

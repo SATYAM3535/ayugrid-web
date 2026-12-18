@@ -149,22 +149,23 @@ function Diorama({ held }: { held: boolean }) {
       <small>
         {held
           ? 'On hold · No dispatch'
-          : 'Route illustration · No GPS tracking'}
+          : '3D illustration · Synthetic district'}
       </small>
     </div>
   );
 }
 
 export function DistrictStory({
-  data,
+  data, choice, select,
   district,
   open,
 }: {
+  choice:string; select:(code:string)=>void;
   data: CmoOverviewResponse | null;
   district: string;
   open: (id: SectionId) => void;
 }) {
-  const [choice, select] = useState('');
+
   const routes = (data?.transfers ?? []).filter(
     (r) => !['REJECTED', 'CANCELLED'].includes(r.status),
   );
@@ -257,8 +258,8 @@ export function DistrictStory({
               ))}
             </select>
           )}
-          <button onClick={() => open('transport')}>
-            View map <ArrowRight size={16} />
+          <button onClick={() => {select(route?.transfer_code??'');open('transport');window.scrollTo(0,0)}}>
+            Explore route <ArrowRight size={16} />
           </button>
         </div>
       </div>

@@ -7,14 +7,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import {
-  CircleMarker,
-  MapContainer,
-  Polyline,
-  Popup,
-  TileLayer,
-  Tooltip,
-} from 'react-leaflet';
+import {JourneyMap} from './JourneyMap';
 import { LocaleCode, t } from '../i18n/locales';
 import {
   GeoFacility,
@@ -23,6 +16,7 @@ import {
 } from '../types/domain';
 
 interface TransportSectionProps {
+  choice:string; select:(code:string)=>void;
   facilities: GeoFacility[];
   transfers: TransferRouteItem[];
   role: RoleProfile;
@@ -32,21 +26,8 @@ interface TransportSectionProps {
   onReceive: (order: TransferRouteItem, units: number) => void;
 }
 
-function markerColor(status: string): string {
-  if (status === 'NORMAL') return '#15803D';
-  if (status === 'LOW') return '#D97706';
-  return '#DC2626';
-}
-
-function routeColor(status: string): string {
-  if (status === 'DISPATCHED') return '#0284C7';
-  if (status === 'APPROVED') return '#0F766E';
-  if (status === 'RECEIVED' || status === 'PARTIAL_RECEIVED') return '#15803D';
-  return '#7C3AED';
-}
-
 export const TransportSection: React.FC<TransportSectionProps> = ({
-  facilities,
+  facilities,choice,select,
   transfers,
   role,
   activeFacilityCode,
@@ -56,137 +37,13 @@ export const TransportSection: React.FC<TransportSectionProps> = ({
 }) => {
   const [challanRoute, setChallanRoute] = useState<TransferRouteItem | null>(null);
 
-  const center: [number, number] =
-    facilities.length > 0
-      ? [facilities[0].lat, facilities[0].lng]
-      : [16.2076, 77.3463];
-
   const activeRoutes = transfers.filter((o) =>
     ['PENDING', 'APPROVED', 'DISPATCHED', 'RECEIVED', 'PARTIAL_RECEIVED'].includes(o.status),
   );
 
   return (
     <div className="space-y-5">
-      {/* Real Interactive Leaflet Map */}
-      <section className="rounded border border-slate-300 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-          <div>
-            <h2 className="text-sm font-bold text-[#0F2942]">
-              {t(locale, 'mapTitle')}
-            </h2>
-            <p className="text-xs text-slate-600">{t(locale, 'mapHint')}</p>
-          </div>
-          <div className="flex items-center gap-3 text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#15803D]" /> &gt;14d
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" /> 5–14d
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" /> &lt;5d
-            </span>
-          </div>
-        </div>
-
-        <div className="h-[420px] w-full">
-          <MapContainer
-            key={`${center[0]}-${center[1]}`}
-            center={center}
-            zoom={9}
-            scrollWheelZoom={true}
-            className="z-0 h-full w-full"
-          >
-            <TileLayer
-              attribution="&copy; OpenStreetMap contributors"
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-
-            {activeRoutes.map((route) => {
-              const coords =
-                route.route_coordinates && route.route_coordinates.length >= 2
-                  ? route.route_coordinates
-                  : [
-                      [route.donor_lat, route.donor_lng] as [number, number],
-                      [route.recipient_lat, route.recipient_lng] as [number, number],
-                    ];
-              return (
-                <Polyline
-                  key={route.id}
-                  positions={coords}
-                  pathOptions={{
-                    color: routeColor(route.status),
-                    weight: route.status === 'DISPATCHED' ? 5 : 3.5,
-                    opacity: 0.85,
-                    dashArray: route.status === 'PENDING' ? '6 6' : undefined,
-                  }}
-                >
-                  <Tooltip sticky>
-                    <div className="text-xs">
-                      <div className="font-bold">
-                        {route.transfer_code}: {route.donor_code} → {route.recipient_code}
-                      </div>
-                      <div>
-                        {route.distance_km} km · ETA {route.eta_minutes} min ·{' '}
-                        {route.transport_mode}
-                      </div>
-                    </div>
-                  </Tooltip>
-                  <Popup>
-                    <div className="space-y-1 text-xs">
-                      <div className="font-bold text-[#0F2942]">
-                        {route.transfer_code} ({route.status})
-                      </div>
-                      <div>
-                        {route.donor_name} → {route.recipient_name}
-                      </div>
-                      <div>
-                        {route.medicine_name} ({route.approved_units || route.offered_units} units)
-                      </div>
-                      <div>
-                        {route.distance_km} km · ETA {route.eta_minutes} min
-                      </div>
-                    </div>
-                  </Popup>
-                </Polyline>
-              );
-            })}
-
-            {facilities.map((fac) => (
-              <CircleMarker
-                key={fac.id}
-                center={[fac.lat, fac.lng]}
-                radius={fac.facility_type === 'DDW' ? 11 : fac.facility_type === 'DH' ? 10 : 7}
-                pathOptions={{
-                  color: '#FFFFFF',
-                  weight: 2,
-                  fillColor: markerColor(fac.coverage_status),
-                  fillOpacity: 0.92,
-                }}
-              >
-                <Tooltip direction="top">
-                  {fac.code} ({fac.facility_type}) · {fac.coverage_days}d
-                </Tooltip>
-                <Popup>
-                  <div className="space-y-1 text-xs">
-                    <div className="font-bold text-[#0F2942]">
-                      {fac.code} — {fac.name}
-                    </div>
-                    <div>
-                      Tier: {fac.facility_type} · Cold-Chain:{' '}
-                      {fac.cold_chain_capable ? '2–8°C Ready' : 'Ambient Only'}
-                    </div>
-                    <div>
-                      Usable: {fac.total_usable_units} · Coverage: {fac.coverage_days}d
-                    </div>
-                  </div>
-                </Popup>
-              </CircleMarker>
-            ))}
-          </MapContainer>
-        </div>
-      </section>
-
+      <JourneyMap facilities={facilities} transfers={transfers} choice={choice} select={select} />
       {/* Cold-Chain / Ambient Transport & Dispatch -> In-Transit -> Receive Table */}
       <section className="rounded border border-slate-300 bg-white">
         <div className="border-b border-slate-200 bg-[#0F2942] px-4 py-3 text-white">
