@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 import asyncio
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from app.access import authorize, router as session_router
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -20,6 +21,8 @@ from app.api import (
     transport_router,
 )
 from app.config import settings
+from app.models import TransferVoucher
+from app.services.redistribution_solver import run_district_redistribution
 from app.database import SessionLocal, init_db
 from app.services.directory_loader import ensure_district_facilities_and_stock
 from app.services.realtime_events import event_broker
@@ -33,6 +36,9 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         ensure_district_facilities_and_stock(db, state="Karnataka", district="Raichur")
+        if not db.query(TransferVoucher.id).first():
+            run_district_redistribution(db, state="Karnataka", district="Raichur",
+                                        actor_id="DEMO", actor_role="Synthetic initial plan")
     finally:
         db.close()
     yield
@@ -55,12 +61,13 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    application.include_router(session_router)
     application.include_router(gov_router)
-    application.include_router(geography_router)
-    application.include_router(facility_router)
-    application.include_router(cmo_router)
-    application.include_router(transport_router)
-    application.include_router(audit_router)
+    application.include_router(geography_router, dependencies=[Depends(authorize)])
+    application.include_router(facility_router, dependencies=[Depends(authorize)])
+    application.include_router(cmo_router, dependencies=[Depends(authorize)])
+    application.include_router(transport_router, dependencies=[Depends(authorize)])
+    application.include_router(audit_router, dependencies=[Depends(authorize)])
 
     dist_dir = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     assets_dir = dist_dir / "assets"

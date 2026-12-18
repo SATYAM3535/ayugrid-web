@@ -153,3 +153,15 @@ def test_voucher_idempotency_conserves_stock_and_records_before_after():
     rec_audit = db.query(AuditLedger).filter(AuditLedger.action == "RECEIVE_VOUCHER").first()
     assert rec_audit is not None
     assert rec_audit.before_qty == 0 and rec_audit.after_qty == 140
+
+    import pytest
+    def receipt(units, event):
+        receive_voucher(db, voucher.id, received_units=units, event_id=event,
+                        actor_id="USR-PHC-04", actor_role="PHC Pharmacist", decision_reason="Counted")
+    with pytest.raises(ValueError):
+        receipt(11, "too-many")
+    receipt(10, "balance")
+    receipt(10, "balance")
+    db.refresh(voucher)
+    assert (voucher.status, voucher.received_units, voucher.discrepancy_units) == ("RECEIVED", 150, 0)
+    assert rec_batch.usable_units + batch.usable_units == 500

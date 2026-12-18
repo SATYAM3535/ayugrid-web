@@ -1,3 +1,4 @@
+import {DistrictStory, StaffAccess} from './DistrictStory';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -60,12 +61,19 @@ function readStoredLocale(): LocaleCode {
 }
 
 export function App() {
-  const [activeSection, setActiveSection] = useState<SectionId>('facility');
+  const [activeSection, setActiveSection] = useState<SectionId>('cmo');
   const [locale, setLocale] = useState<LocaleCode>(() => readStoredLocale());
   const [selectedState, setSelectedState] = useState<string>('Karnataka');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Raichur');
   const [activeFacilityCode, setActiveFacilityCode] = useState<string>('ALL');
-  const [roleCode, setRoleCode] = useState<RoleCode>('USR-CMHO-01');
+  const [staff,setStaff] = useState<RoleCode|null>(null);
+  useEffect(()=>{
+    const refresh=()=>fetch('/api/session',{cache:'no-store'}).then(r=>r.json()).then(x=>setStaff(x.role)).catch(()=>setStaff(null));
+    void refresh();
+    window.addEventListener('focus',refresh);
+    const timer=setInterval(refresh,60000);
+    return ()=>{window.removeEventListener('focus',refresh);clearInterval(timer)};
+  },[]);
 
   const [directory, setDirectory] = useState<IndiaDirectorySummary | null>(null);
   const [readiness, setReadiness] = useState<GovReadinessResponse | null>(null);
@@ -93,7 +101,7 @@ export function App() {
   const [liveToast, setLiveToast] = useState<string | null>(null);
   const loadReqIdRef = useRef<number>(0);
 
-  const role = ROLE_PROFILES[roleCode];
+  const role = staff ? ROLE_PROFILES[staff] : {...ROLE_PROFILES['USR-PHC-04'],roleTitle:'Visitor',canReceive:false,canAdjustStock:false};
 
   const loadDirectoryAndGov = useCallback(async () => {
     const [dir, gov] = await Promise.all([fetchIndiaDirectory(), fetchGovReadiness()]);
@@ -267,7 +275,7 @@ export function App() {
         role_code: nextRole,
         officer_name: officerName,
       });
-      setRoleCode(nextRole);
+
       setActiveFacilityCode(res.facility_code);
       setBanner({
         kind: 'info',
@@ -444,22 +452,7 @@ export function App() {
               <span>{sseConnected ? 'LIVE SSE' : 'SYNCING'}</span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded border border-white/25 bg-white/10 px-2.5 py-1">
-              <Shield className="h-3.5 w-3.5 text-teal-300" />
-              <select
-                aria-label="Active role"
-                value={roleCode}
-                onChange={(e) => setRoleCode(e.target.value as RoleCode)}
-                className="rounded bg-[#0F2942] px-1.5 py-0.5 font-mono text-[11px] font-bold text-teal-200 focus:outline-none"
-              >
-                {Object.values(ROLE_PROFILES).map((r) => (
-                  <option key={r.userId} value={r.userId}>
-                    {r.userId} · {r.roleTitle}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+            <StaffAccess role={staff} change={r=>{setStaff(r);setActiveFacilityCode('ALL');setBanner(null)}}/>
             <div className="inline-flex items-center gap-1.5 rounded border border-white/25 bg-white/10 px-2 py-1">
               <Languages className="h-3.5 w-3.5 text-teal-300" />
               <select
@@ -578,6 +571,8 @@ export function App() {
           </div>
         )}
 
+        <div className="text-xs font-semibold text-slate-600">Synthetic data only · {staff ? role.roleTitle : 'Read-only preview. Staff sign-in required to change records.'}</div>
+        {activeSection==='cmo' && <DistrictStory district={selectedDistrict} data={cmoOverview?.district===selectedDistrict?cmoOverview:null} open={setActiveSection}/>}
         {/* Live KPI Strip */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="rounded border border-slate-300 bg-white p-3">
@@ -632,7 +627,7 @@ export function App() {
         </section>
 
         {activeSection === 'facility' && (
-          <FacilitySection
+          <FacilitySection key={staff??"visitor"}
             stateName={selectedState}
             districtName={selectedDistrict}
             facilities={facilities}

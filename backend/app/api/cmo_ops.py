@@ -190,6 +190,15 @@ def get_cmo_overview(
 @router.post("/optimize")
 def run_cmo_optimizer(payload: OptimizeRequest, db: Session = Depends(get_db)) -> dict:
     """Run two-stage OR-Tools solver + sequential baseline comparison."""
+    active = db.query(TransferVoucher).join(
+        FacilityMaster, TransferVoucher.donor_facility_id == FacilityMaster.id
+    ).filter(
+        FacilityMaster.state_ut_name == payload.state,
+        FacilityMaster.district_name == payload.district.split(",")[0].strip(),
+        TransferVoucher.status.in_(["APPROVED", "DISPATCHED", "PARTIAL_RECEIVED"]),
+    ).first()
+    if active:
+        raise HTTPException(409, "Finish active deliveries before replacing the district plan.")
     res = run_district_redistribution(
         db,
         state=payload.state,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from sqlalchemy.orm import Session
@@ -36,8 +36,12 @@ def approve_voucher(
     batch = db.query(BatchLedger).filter(BatchLedger.id == voucher.batch_id).first()
     if not batch:
         raise LookupError("Donor batch not found")
+    if batch.qc_status != "RELEASED" or batch.expiry_date <= date.today():
+        raise ValueError("Donor batch is expired or no longer released")
 
     qty = approved_units if approved_units is not None else voucher.offered_units
+    if qty > voucher.offered_units:
+        raise ValueError("Approval exceeds proposed allocation")
     if qty <= 0:
         raise ValueError("Approved units must be greater than zero")
 
@@ -98,6 +102,8 @@ def dispatch_voucher(
     batch = db.query(BatchLedger).filter(BatchLedger.id == voucher.batch_id).first()
     if not batch:
         raise LookupError("Donor batch not found")
+    if batch.qc_status != "RELEASED" or batch.expiry_date <= date.today():
+        raise ValueError("Donor batch is expired or no longer released")
 
     if batch.usable_units < voucher.approved_units or batch.reserved_units < voucher.approved_units:
         raise ValueError("Donor stock/reservation insufficient for dispatch")
@@ -149,13 +155,12 @@ def receive_voucher(
     if find_idempotent_audit(db, "RECEIVE_VOUCHER", event_id) is not None:
         return voucher
 
-    if voucher.status != "DISPATCHED":
+    if voucher.status not in ("DISPATCHED", "PARTIAL_RECEIVED"):
         raise ValueError(f"Cannot receive voucher in status '{voucher.status}'")
 
-    if received_units < 0 or received_units > voucher.approved_units:
-        raise ValueError(
-            f"Received units ({received_units}) must be between 0 and approved units ({voucher.approved_units})"
-        )
+    outstanding = voucher.dispatched_units - voucher.received_units
+    if not 0 < received_units <= outstanding:
+        raise ValueError(f"Receive between 1 and {outstanding} outstanding units")
 
     donor_batch = db.query(BatchLedger).filter(BatchLedger.id == voucher.batch_id).first()
     if not donor_batch:
@@ -171,10 +176,14 @@ def receive_voucher(
         .first()
     )
     before_qty = rec_batch.usable_units if rec_batch else 0
+    if donor_batch.expiry_date <= date.today() or donor_batch.qc_status != "RELEASED":
+        raise ValueError("Hold delivery for quality review")
+    if rec_batch and (rec_batch.qc_status != "RELEASED" or rec_batch.expiry_date != donor_batch.expiry_date):
+        raise ValueError("Destination batch requires review")
     if rec_batch:
         rec_batch.usable_units += received_units
         rec_batch.observed_at = datetime.now(timezone.utc)
-        rec_batch.provenance = "DVDMS_EXPORT_IMPORT"
+        rec_batch.provenance = "DISTRICT_TRANSFER"
         after_qty = rec_batch.usable_units
     else:
         # Inherit destination facility's existing daily burn rate for this drug so coverage calculates accurately
@@ -202,18 +211,18 @@ def receive_voucher(
                 protected_reserve_units=int(inherited_burn * 2),
                 daily_burn_rate=inherited_burn,
                 observed_at=datetime.now(timezone.utc),
-                provenance="DVDMS_EXPORT_IMPORT",
+                provenance="DISTRICT_TRANSFER",
             )
         )
         after_qty = received_units
 
-    discrepancy = voucher.approved_units - received_units
-    voucher.received_units = received_units
+    voucher.received_units += received_units
+    discrepancy = voucher.dispatched_units - voucher.received_units
     voucher.discrepancy_units = discrepancy
     voucher.status = "RECEIVED" if discrepancy == 0 else "PARTIAL_RECEIVED"
     voucher.decision_reason = decision_reason
 
-    if voucher.indent_id:
+    if voucher.indent_id and discrepancy == 0:
         indent = db.query(ShortageIndent).filter(ShortageIndent.id == voucher.indent_id).first()
         if indent and indent.status in ("OPEN", "PLANNED"):
             indent.status = "FULFILLED"

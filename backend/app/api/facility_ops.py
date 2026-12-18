@@ -542,6 +542,8 @@ def condemn_batch_stock(payload: CondemnBatchRequest, db: Session = Depends(get_
     batch = db.query(BatchLedger).filter(BatchLedger.id == payload.batch_id).first()
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
+    if batch.reserved_units:
+        raise HTTPException(409, "Resolve the reservation before writing off this batch")
     if batch.expiry_date > date.today() and batch.qc_status == "RELEASED":
         raise HTTPException(status_code=400, detail="Only EXPIRED or QUARANTINED batches can be condemned")
 
@@ -687,6 +689,8 @@ def issue_warehouse_against_indent(
     drug = db.query(DrugMaster).filter(DrugMaster.id == indent.drug_id).first()
     if not donor_fac or not rec_fac or not drug:
         raise HTTPException(status_code=404, detail="Facility or drug metadata missing")
+    if donor_fac.id == rec_fac.id:
+        raise HTTPException(400, "Choose another donor facility")
     if drug.storage_type == "2_TO_8C" and not rec_fac.cold_chain_capable:
         raise HTTPException(status_code=400, detail="Cold-chain mismatch: destination lacks 2–8°C storage")
 

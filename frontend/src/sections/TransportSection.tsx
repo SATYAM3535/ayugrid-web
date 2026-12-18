@@ -275,7 +275,7 @@ export const TransportSection: React.FC<TransportSectionProps> = ({
                         </button>
                       )}
 
-                      {r.status === 'DISPATCHED' && (
+                      {['DISPATCHED','PARTIAL_RECEIVED'].includes(r.status) && (
                         <>
                           <button
                             type="button"
@@ -284,13 +284,13 @@ export const TransportSection: React.FC<TransportSectionProps> = ({
                               (activeFacilityCode !== 'ALL' &&
                                 activeFacilityCode !== r.recipient_code)
                             }
-                            onClick={() => onReceive(r, r.approved_units)}
+                            onClick={() => onReceive(r, r.approved_units - r.received_units)}
                             className="inline-flex items-center gap-1 rounded border border-emerald-700 bg-emerald-700 px-2.5 py-1 font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"
                           >
                             <CheckCircle2 className="h-3 w-3" />
-                            <span>{t(locale, 'btnReceiveFull')} ({r.approved_units})</span>
+                            <span>{t(locale, 'btnReceiveFull')} ({r.approved_units - r.received_units})</span>
                           </button>
-                          {r.approved_units > 5 && (
+                          {r.approved_units - r.received_units > 5 && (
                             <button
                               type="button"
                               disabled={
@@ -298,7 +298,7 @@ export const TransportSection: React.FC<TransportSectionProps> = ({
                                 (activeFacilityCode !== 'ALL' &&
                                   activeFacilityCode !== r.recipient_code)
                               }
-                              onClick={() => onReceive(r, r.approved_units - 5)}
+                              onClick={() => onReceive(r, r.approved_units - r.received_units - 5)}
                               className="rounded border border-amber-400 bg-amber-50 px-2 py-1 font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
                             >
                               Partial (-5)

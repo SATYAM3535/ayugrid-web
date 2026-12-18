@@ -29,7 +29,7 @@ import {
   GeoFacility,
   IndentRequestItem,
   MedGemmaCheckResult,
-  ROLE_PROFILES,
+
   RoleCode,
   RoleProfile,
   StockBatchItem,
@@ -86,7 +86,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
 }) => {
   const [deskTab, setDeskTab] = useState<FacilityDeskTab>('ledger');
   const [loginFac, setLoginFac] = useState<string>(activeFacilityCode);
-  const [loginRole, setLoginRole] = useState<RoleCode>(role.userId);
+
   const [officerName, setOfficerName] = useState<string>('');
   const [search, setSearch] = useState<string>('');
   const [deskFeedback, setDeskFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -292,15 +292,15 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
             <UserCheck className="h-4 w-4 text-[#0F766E]" />
             <div>
               <h2 className="text-sm font-bold text-[#0F2942]">
-                Direct Facility &amp; Role Desk ({districtName}, {stateName})
+                Facility register ({districtName}, {stateName})
               </h2>
               <p className="text-xs text-slate-600">
-                Switch facility/role in real time to operate Store Receipts, DDC FEFO Dispensing, QC Quarantine, or Online Indents.
+                Review stock, quality checks, dispensing and requests.
               </p>
             </div>
           </div>
           <span className="rounded border border-teal-300 bg-teal-50 px-2.5 py-1 font-mono text-xs font-bold text-[#0F766E]">
-            Scope: {activeFacilityCode} · {role.userId}
+            Scope: {activeFacilityCode} · {role.roleTitle}
           </span>
         </div>
 
@@ -319,19 +319,6 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
             ))}
           </select>
 
-          <select
-            aria-label="Role for sign-in"
-            value={loginRole}
-            onChange={(e) => setLoginRole(e.target.value as RoleCode)}
-            className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-semibold"
-          >
-            {Object.values(ROLE_PROFILES).map((r) => (
-              <option key={r.userId} value={r.userId}>
-                {r.userId} · {r.roleTitle}
-              </option>
-            ))}
-          </select>
-
           <input
             type="text"
             aria-label="Officer name"
@@ -343,10 +330,10 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
 
           <button
             type="button"
-            onClick={() => onDirectLogin(loginFac, loginRole, officerName)}
+            disabled={role.roleTitle==="Visitor"} onClick={() => onDirectLogin(loginFac, role.userId, officerName)}
             className="rounded border border-[#0F2942] bg-[#0F2942] px-3 py-1.5 font-bold text-white hover:bg-[#1E3A5F]"
           >
-            Sign In / Switch Scope
+            Apply facility filter
           </button>
         </div>
       </section>
@@ -589,7 +576,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
           </div>
           <button
             type="submit"
-            disabled={!role.canUploadCsv}
+            disabled={!role.canDispatch}
             className="rounded border border-[#0F766E] bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59] disabled:opacity-40"
           >
             Receive Shipment Against PO
@@ -641,7 +628,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
           </div>
           <button
             type="submit"
-            disabled={!role.canAdjustStock}
+            disabled={!role.canReceive}
             className="rounded border border-[#0F2942] bg-[#0F2942] px-4 py-2 text-xs font-bold text-white hover:bg-[#1E3A5F] disabled:opacity-40"
           >
             Issue FEFO at DDC Counter
@@ -837,7 +824,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
               />
               <button
                 type="button"
-                disabled={isChecking || !rawEntry.trim()}
+                disabled={role.roleTitle==="Visitor" || isChecking || !rawEntry.trim()}
                 onClick={() => void handleRunMedGemma()}
                 className="rounded border border-[#0F766E] bg-[#0F766E] px-3 py-1.5 font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
               >
@@ -887,7 +874,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
                 <div className="flex justify-end pt-1">
                   <button
                     type="button"
-                    disabled={!role.canAdjustStock}
+                    disabled={!role.canReceive}
                     onClick={handleConfirmCommit}
                     className="inline-flex items-center gap-1 rounded border border-emerald-700 bg-emerald-700 px-3 py-1.5 font-bold text-white hover:bg-emerald-800 disabled:opacity-40"
                   >

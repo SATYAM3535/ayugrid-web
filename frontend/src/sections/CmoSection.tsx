@@ -129,7 +129,7 @@ export const CmoSection: React.FC<CmoSectionProps> = ({
 
           <button
             type="button"
-            disabled={isOptimizing}
+            disabled={isOptimizing || !role.canApprove}
             onClick={onRunOptimizer}
             className="inline-flex items-center gap-2 rounded border border-[#0F766E] bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
           >
@@ -138,6 +138,11 @@ export const CmoSection: React.FC<CmoSectionProps> = ({
           </button>
         </div>
 
+        {displayBenchmark && <p className="mb-3 text-sm font-semibold text-teal-900">
+          {displayBenchmark.joint_allocated_units===displayBenchmark.sequential_allocated_units && Math.abs(displayBenchmark.joint_unit_distance-displayBenchmark.sequential_unit_distance)<0.01 ?
+            'Both plans allocate the same quantity at the same unit-distance.' :
+            'Compare unmet demand first, then transport work in unit-kilometres.'}
+        </p>}
         {displayBenchmark && (
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded border-2 border-[#0F766E] bg-[#F0FDFA] p-4">
@@ -149,7 +154,7 @@ export const CmoSection: React.FC<CmoSectionProps> = ({
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <div className="text-slate-500">Delivered</div>
+                  <div className="text-slate-500">Allocated</div>
                   <div className="font-mono text-lg font-bold text-[#0F2942]">
                     {displayBenchmark.joint_allocated_units}
                   </div>
@@ -175,7 +180,7 @@ export const CmoSection: React.FC<CmoSectionProps> = ({
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <div className="text-slate-500">Delivered</div>
+                  <div className="text-slate-500">Allocated</div>
                   <div className="font-mono text-lg font-bold text-slate-800">
                     {displayBenchmark.sequential_allocated_units}
                   </div>

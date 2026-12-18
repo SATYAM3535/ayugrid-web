@@ -29,7 +29,7 @@ export const SUPPORTED_LOCALES: { code: LocaleCode; label: string; nativeLabel: 
 
 const EN = {
   appTitle: 'AyuGrid — District Medicine Redistribution Console',
-  appSubtitle: 'Live facility stock ledger, road-route planner, and role-gated transfer approvals',
+  appSubtitle: 'District operations · Synthetic teaching environment',
   loginBannerTitle: 'AyuGrid Real-Time Stakeholder Sign-In',
   loginBannerSub: 'District Medicine Redistribution & Stock Ledger',
   loginBannerHint: 'Sign in as CMO, Warehouse Controller, CHC Officer, or PHC Pharmacist. Every sign-in is logged in real time.',
@@ -94,7 +94,7 @@ const EN = {
   holdsTitle: 'Transfers Put on Hold — Cannot Move',
   holdsHint: 'These batches were held back to protect safety reserves, cold-chain rules, expiry limits, or delivery deadlines.',
   benchmarkTitle: 'Plan Comparison: Coordinated District Plan vs. First-Come-First-Served',
-  benchmarkHint: 'Shows how planning all clinics together delivers more units with shorter road trips than handling requests one by one.',
+  benchmarkHint: 'Compare two plans on the same stock snapshot. Estimates exclude actual delivery costs.',
   auditTitle: 'Movement & Approval Log',
   auditHint: 'Permanent record of every CSV upload, stock adjustment, approval, dispatch, and receipt. Export as JSON or CSV anytime.',
   btnExportJson: 'Export JSON',

@@ -1,4 +1,9 @@
-# AyuGrid Web — District Medicine Redistribution & DVDMS Operations Console
+# AyuGrid | District medicine redistribution
+
+[Open the synthetic console](https://ayugrid-web.onrender.com/) · [Demo and backend walkthrough](EXPO.md)
+
+Faculty can inspect the district without signing in. Staff sign in separately to approve, dispatch and receive transfers. This deployment uses resettable synthetic records. Avoid entering confidential information.
+
 
 AyuGrid Web is a modular, database-backed public-health supply chain decision-support application aligned with **e-Aushadhi / DVDMS** operational workflows. It combines FEFO batch stock ledgers, deterministic burn-rate math, two-stage **Google OR-Tools CBC** district redistribution optimization, **MedGemma / NLEM EDL** verification with mandatory human confirmation, interactive road-route GIS mapping, and an immutable movement/approval audit trail.
 

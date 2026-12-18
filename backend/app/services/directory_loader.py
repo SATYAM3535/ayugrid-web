@@ -149,9 +149,10 @@ def get_india_directory_summary() -> dict:
 
 def _find_state_meta(state_name: str, district_name: str) -> Tuple[str, str, str, float, float]:
     for name, entity_type, code, lat, lng, districts in ALL_INDIA_LGD:
-        if name.lower() == state_name.lower() or district_name in districts:
+        if name.lower() == state_name.lower() and district_name in districts:
             return name, entity_type, code, lat, lng
-    return "Karnataka", "STATE", "KA", 16.2076, 77.3463
+    from fastapi import HTTPException
+    raise HTTPException(422, "Select a district listed under this state")
 
 
 def ensure_district_facilities_and_stock(
