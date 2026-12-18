@@ -1,0 +1,18 @@
+.reader{background:linear-gradient(115deg,#063e33,#086149);color:ivory;display:grid;grid-template-columns:1fr 32%;padding:18px;gap:14px;border-radius:14px;margin:14px 0;font-size:12px}
+.reader strong,.reader-buttons,.reader label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.reader strong{font-size:18px;letter-spacing:-.5px}
+.reader p{margin:10px 0;color:#def4df}
+.reader-buttons label,.reader-buttons button{position:relative;overflow:hidden;background:#ffda53;color:#063e33;padding:10px;border-radius:8px;font-weight:800;cursor:pointer;transition:transform .2s}
+.reader-buttons button{background:#f6f6eb}
+.reader-buttons label:hover,.reader-buttons button:hover{transform:translateY(-2px)}
+.reader label:focus-within{outline:2px solid white}
+.reader input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.label-preview{position:relative;background:#052f29;color:#ffda53;border-radius:10px;display:grid;place-items:center;overflow:hidden;min-height:90px;perspective:450px}
+.label-preview svg{animation:floatLabel 4s ease-in-out infinite}
+.label-preview canvas{max-height:175px;max-width:100%;object-fit:contain}
+.reader pre{grid-column:1/-1;max-height:120px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #ffffff42;padding-top:10px}
+.reading:after{content:'';position:absolute;inset:0 0 auto;height:3px;background:#ffdb56;box-shadow:0 0 20px gold;animation:readLabel 1.6s ease-in-out infinite alternate}
+@keyframes readLabel{to{top:98%}}
+@keyframes floatLabel{50%{transform:translateY(-5px) rotateY(35deg)}}
+@media(max-width:700px){.reader{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.reading:after,.label-preview svg{animation:none}}

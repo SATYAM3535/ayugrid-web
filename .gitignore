@@ -32,3 +32,5 @@ Thumbs.db
 *.db-wal
 .pytest_cache/
 *.tsbuildinfo
+
+frontend/public/assets/ocr/

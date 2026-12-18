@@ -40,3 +40,9 @@ Use Python 3.12 and Node 20. In backend, install requirements and run python -m 
 Choose Explore route, pause the simulated vehicle and scrub along the road. The speed control changes playback time only. A hold blocks animation. Road geometry comes from OSRM or a saved Raichur demo route based on [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Straight lines indicate estimates when geometry is unavailable. Never use this display for emergency navigation.
 
 GPS is optional and reads the viewing device only. The route display does not upload fixes to the application server. Stop tracking before projecting the screen. Remote fleet tracking would require an authenticated driver feed.
+
+## Photo intake
+
+In Facility choose Photo OCR and Try sample. This draws an English label and runs the same Tesseract.js worker as the camera and upload inputs. Browser assets are copied during prebuild. The image stays in the browser. Review the proposed name before Check medicine. Only the reviewed text goes to the verification endpoint, which logs it and can send it to Hugging Face when configured. Use synthetic labels only. Local catalogue indicates that no live inference was used.
+
+For stock entry, sign in as pharmacist and activate one facility first. Compare name, strength, EDL, batch, expiry (YYYY-MM-DD), units and daily use with the original. OCR can miss or misread fields. Confirm adds units to the batch, so avoid repeated submissions. Do not use for clinical identification or patient documents.

@@ -1,3 +1,4 @@
+import {PhotoReader} from './PhotoReader';
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -115,6 +116,8 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
   const [indentPriority, setIndentPriority] = useState('URGENT');
 
   // MedGemma EDL Check state
+  const [reading,setReading]=useState(false);
+  const [notice,setNotice]=useState('');
   const [rawEntry, setRawEntry] = useState('Tab PCM 500mg');
   const [medGemmaRes, setMedGemmaRes] = useState<MedGemmaCheckResult | null>(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -244,18 +247,20 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
   };
 
   const handleRunMedGemma = async () => {
-    setIsChecking(true);
+    setIsChecking(true);setNotice('');setMedGemmaRes(null);
     try {
       const res = await runMedGemmaCheck(rawEntry);
       setMedGemmaRes(res);
-      if (res.standardized_edl_code) setCommitEdl(res.standardized_edl_code);
+      setCommitEdl(res.standardized_edl_code||'');
+    } catch {setNotice('Check failed. Verify your staff session and connection.');
     } finally {
       setIsChecking(false);
     }
   };
 
   const handleConfirmCommit = () => {
-    if (!medGemmaRes) return;
+    if (!medGemmaRes || activeFacilityCode==='ALL') return;
+    setMedGemmaRes(null);
     const targetFac = activeFacilityCode === 'ALL' ? (facilities[0]?.code ?? 'WH-01') : activeFacilityCode;
     void safeAction(async () => {
       await commitMedGemmaStock({
@@ -280,7 +285,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
     { id: 'po-receipt', label: 'Supplier PO Receipt', icon: PackagePlus },
     { id: 'ddc', label: 'DDC FEFO Counter', icon: Pill },
     { id: 'indents', label: `Online Indents & Issue (${indents.length})`, icon: ShieldAlert },
-    { id: 'csv-medgemma', label: 'DVDMS CSV & MedGemma', icon: FileSpreadsheet },
+    { id: 'csv-medgemma', label: 'Photo OCR · MedGemma · CSV', icon: FileSpreadsheet },
   ];
 
   return (
@@ -347,7 +352,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setDeskTab(tab.id)}
+              disabled={reading || isChecking} onClick={() => setDeskTab(tab.id)}
               className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold ${
                 active
                   ? 'border-[#0F766E] bg-[#0F766E] text-white'
@@ -802,33 +807,40 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
             )}
           </section>
 
-          <section className="rounded border border-slate-300 bg-white p-4">
+          <section className="order-first min-w-0 rounded border border-slate-300 bg-white p-4">
             <div className="flex items-center gap-2">
               <Cpu className="h-4 w-4 text-[#0F766E]" />
               <div>
                 <h3 className="text-sm font-bold text-[#0F2942]">
-                  MedGemma EDL &amp; Register Entry Check (Human-Confirmed)
+                  Photo OCR → Medicine check → Pharmacist review
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Maps register entries to canonical NLEM EDL codes before pharmacist confirmation.
+                  Review the name before sending it to the server. MedGemma is optional. If unavailable, the demo uses its medicine catalogue.
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex gap-2 text-xs">
+            <PhotoReader locked={isChecking} onRead={(v,busy)=>{
+              setReading(busy);setNotice('');setMedGemmaRes(null);setRawEntry(v.name);
+              setCommitBatch(v.batch);setCommitExpiry(v.expiry);setCommitUnits(v.units);setCommitBurn(0);setCommitEdl('');
+            }}/>
+            <p className="text-xs font-bold">Review medicine name and strength</p>
+            {role.roleTitle==='Visitor'&&<p className="text-xs">Sign in as staff to check this name. Only pharmacists can save stock.</p>}
+            {notice&&<p role="alert">{notice}</p>}
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
               <input
                 type="text"
                 aria-label="Raw register medicine name"
                 value={rawEntry}
-                onChange={(e) => setRawEntry(e.target.value)}
+                disabled={reading||isChecking} maxLength={100} onChange={(e) => {setMedGemmaRes(null);setRawEntry(e.target.value)}}
                 className="flex-1 rounded border border-slate-300 px-3 py-1.5"
               />
               <button
                 type="button"
-                disabled={role.roleTitle==="Visitor" || isChecking || !rawEntry.trim()}
+                disabled={role.roleTitle==="Visitor" || reading || isChecking || !rawEntry.trim()}
                 onClick={() => void handleRunMedGemma()}
                 className="rounded border border-[#0F766E] bg-[#0F766E] px-3 py-1.5 font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
               >
-                {isChecking ? 'Checking...' : 'Check with MedGemma'}
+                {isChecking ? 'Checking...' : 'Check medicine'}
               </button>
             </div>
             {medGemmaRes && (
@@ -838,7 +850,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
                     {medGemmaRes.standardized_edl_code ?? 'UNMATCHED'} · {medGemmaRes.canonical_name ?? 'Manual Select'}
                   </span>
                   <span className="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10px] font-bold">
-                    {medGemmaRes.verification_source}
+                    {medGemmaRes.verification_source==='medgemma_hf_live'?'MedGemma · live':'Local catalogue'}
                   </span>
                 </div>
                 <div className="text-slate-700">{medGemmaRes.clinical_note}</div>
@@ -846,7 +858,7 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
                 <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
                   <label className="space-y-1">
                     <span className="text-[11px] font-semibold text-slate-600">Confirmed EDL Medicine</span>
-                    <select value={commitEdl} onChange={(e) => setCommitEdl(e.target.value)} className="w-full rounded border border-slate-300 bg-white px-2 py-1">
+                    <select value={commitEdl} onChange={(e) => setCommitEdl(e.target.value)} className="w-full rounded border border-slate-300 bg-white px-2 py-1"><option value="">Select manually</option>
                       {medicines.map((m) => (
                         <option key={m.edl_code} value={m.edl_code}>{m.edl_code} · {m.name}</option>
                       ))}
@@ -874,12 +886,12 @@ export const FacilitySection: React.FC<FacilitySectionProps> = ({
                 <div className="flex justify-end pt-1">
                   <button
                     type="button"
-                    disabled={!role.canReceive}
+                    disabled={!role.canReceive || activeFacilityCode==='ALL'||!commitEdl||!commitBatch.trim()||!commitExpiry||commitExpiry<=new Date().toISOString().slice(0,10)||commitUnits<=0||!Number.isInteger(commitUnits)||commitBurn<0}
                     onClick={handleConfirmCommit}
                     className="inline-flex items-center gap-1 rounded border border-emerald-700 bg-emerald-700 px-3 py-1.5 font-bold text-white hover:bg-emerald-800 disabled:opacity-40"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Confirm &amp; Save to DB</span>
+                    <span>{activeFacilityCode==='ALL'?'Choose one facility above':'Confirm and add '+commitUnits+' units to '+activeFacilityCode}</span>
                   </button>
                 </div>
               </div>

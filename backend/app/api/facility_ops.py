@@ -107,7 +107,7 @@ class IssueIndentRequest(BaseModel):
 
 
 class MedGemmaCheckRequest(BaseModel):
-    raw_medicine_name: str = Field(..., min_length=1)
+    raw_medicine_name: str = Field(..., min_length=1, max_length=100)
 
 
 class MedGemmaCommitRequest(BaseModel):
@@ -832,6 +832,9 @@ def run_medgemma_check(payload: MedGemmaCheckRequest, db: Session = Depends(get_
 @router.post("/medgemma-commit")
 def commit_field_verified_stock(payload: MedGemmaCommitRequest, db: Session = Depends(get_db)) -> dict:
     """Human-confirmed commit tagged FIELD_VERIFIED_COUNT in BatchLedger."""
+    payload.batch_no = payload.batch_no.strip()
+    if not payload.batch_no or payload.usable_units <= 0 or payload.expiry_date <= date.today():
+        raise HTTPException(status_code=422, detail="Check batch, positive quantity and future expiry.")
     clean_district = payload.district.split(",")[0].strip()
     fac = (
         db.query(FacilityMaster)
@@ -860,6 +863,8 @@ def commit_field_verified_stock(payload: MedGemmaCommitRequest, db: Session = De
     now_utc = datetime.now(timezone.utc)
     before_qty = existing.usable_units if existing else 0
     if existing:
+        if existing.expiry_date != payload.expiry_date or existing.qc_status != "RELEASED":
+            raise HTTPException(status_code=409, detail="Check existing batch expiry and release status.")
         existing.usable_units += payload.usable_units
         existing.expiry_date = payload.expiry_date
         existing.observed_at = now_utc
