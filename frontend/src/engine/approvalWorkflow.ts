@@ -17,7 +17,7 @@ export type AuditActionType =
   | 'DUPLICATE_BLOCKED';
 
 export const SIMULATED_APPROVAL_BANNER =
-  'SIMULATED OFFICIAL APPROVAL WORKFLOW — For operational demonstration only; does not constitute actual statutory government authorization.';
+  'SIMULATED APPROVAL WORKFLOW — For operational demonstration only.';
 
 export const SIMULATED_ACTOR_ROLE = 'District Nodal Officer (Simulated)' as const;
 

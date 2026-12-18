@@ -22,8 +22,13 @@ ENV/
 .env.local
 .env.*.local
 
-# IDE / OS
+# IDE / OS / Databases / Caches
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+*.db
+*.db-shm
+*.db-wal
+.pytest_cache/
+*.tsbuildinfo

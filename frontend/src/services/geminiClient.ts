@@ -268,7 +268,7 @@ export async function generateSyntheticRegisterPng(
   );
   ctx.fillStyle = '#475569';
   ctx.font = '14px monospace';
-  ctx.fillText(`Entry Date: ${simDate}   |   Form: NHM-DR-04`, 28, 74);
+  ctx.fillText(`Entry Date: ${simDate}   |   Form: DR-04`, 28, 74);
 
   const headers = ['Medicine Name', 'Qty', 'Unit', 'Batch Number', 'Expiry Date'];
   const colX = [28, 320, 405, 510, 710];

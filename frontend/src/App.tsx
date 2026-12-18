@@ -1,746 +1,711 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BASE_SIM_DATE,
-  CommittedOcrBatch,
-  DispensingEvent,
-  DistrictName,
-  MAX_SIM_DAY_OFFSET,
-  TwinTransferInstruction,
-  computeDistrictKPIs,
-  computeFacilitySummaries,
-  daysBetweenIsoDates,
-  simulateDistrictTwin,
-} from './data/districtTwin';
+  Activity,
+  Building2,
+  ClipboardList,
+  Globe2,
+  Languages,
+  RefreshCw,
+  Shield,
+  Truck,
+} from 'lucide-react';
 import {
-  ApprovalRecommendation,
-  ApprovalStatus,
-  AuditActionType,
-  AuditLogEntry,
-  SIMULATED_ACTOR_ROLE,
-  computeTotalPhysicalUnits,
-  formatRecommendationReason,
-} from './engine/approvalWorkflow';
-import { AuthRoleId, buildOfficerSession } from './engine/authGovernance';
-import { TransferPlanItem } from './engine/optimizerFallback';
-import { LanguageCode } from './i18n/translations';
-import { LanguageProvider } from './i18n/LanguageContext';
+  adjustFacilityStock,
+  approveTransfer,
+  dispatchTransport,
+  fetchAuditRecords,
+  fetchCmoOverview,
+  fetchDistrictFacilities,
+  fetchDistrictStock,
+  fetchFacilityIndents,
+  fetchGovReadiness,
+  fetchIndiaDirectory,
+  importFacilitiesFile,
+  importStockSnapshot,
+  loginFacilityUser,
+  receiveTransport,
+  rejectTransfer,
+  runCmoOptimizer,
+} from './api/client';
+import { LocaleCode, SUPPORTED_LOCALES, t } from './i18n/locales';
+import { AuditSection } from './sections/AuditSection';
+import { CmoSection } from './sections/CmoSection';
+import { FacilitySection } from './sections/FacilitySection';
+import { GovInvolvementSection } from './sections/GovInvolvementSection';
+import { TransportSection } from './sections/TransportSection';
 import {
-  loadPersistedSession,
-  savePersistedSession,
-} from './utils/persistence';
-import { ModuleId } from './types/navigation';
-import { Sidebar } from './components/Sidebar';
-import { ConsoleRole, TopBar } from './components/TopBar';
-import { LoginModal } from './components/LoginModal';
-import { DistrictCommandCentre } from './components/DistrictCommandCentre';
-import { FacilityInventory } from './components/FacilityInventory';
-import { StockoutRiskRadar } from './components/StockoutRiskRadar';
-import { BatchExpiryLedger } from './components/BatchExpiryLedger';
-import { RedistributionOptimizer } from './components/RedistributionOptimizer';
-import { ColdChainRoutes } from './components/ColdChainRoutes';
-import { OutbreakSurgePlanner } from './components/OutbreakSurgePlanner';
-import { AiOperationsCopilot } from './components/AiOperationsCopilot';
-import { DataFeedsAudit } from './components/DataFeedsAudit';
-import { PhcFieldDesk } from './components/PhcFieldDesk';
+  AuditRecordItem,
+  BenchmarkSummary,
+  CmoOverviewResponse,
+  DistrictStockResponse,
+  GeoFacility,
+  GovReadinessResponse,
+  IndentRequestItem,
+  IndiaDirectorySummary,
+  ROLE_PROFILES,
+  RoleCode,
+  SectionId,
+  StockBatchItem,
+  TransferRouteItem,
+} from './types/domain';
 
-const PHC_IDS = [
-  'PHC-01',
-  'PHC-02',
-  'PHC-03',
-  'PHC-04',
-  'PHC-05',
-  'PHC-06',
-  'PHC-07',
-  'PHC-08',
-  'PHC-09',
-  'PHC-10',
-];
+const LANG_KEY = 'ayugrid_lang_v3';
 
-export const App: React.FC = () => {
-  const [initialSession] = useState(() => loadPersistedSession());
-
-  const [selectedDistrict, setSelectedDistrict] = useState<DistrictName>(
-    initialSession?.selectedDistrict ?? 'Raichur, Karnataka',
-  );
-  const [dayOffset, setDayOffset] = useState<number>(
-    typeof initialSession?.dayOffset === 'number'
-      ? Math.max(0, Math.min(MAX_SIM_DAY_OFFSET, initialSession.dayOffset))
-      : 0,
-  );
-  const [activeModule, setActiveModule] = useState<ModuleId>('command-centre');
-  const [userRole, setUserRole] = useState<ConsoleRole>(
-    initialSession?.userRole ?? 'district-officer',
-  );
-  const [authRoleId, setAuthRoleId] = useState<AuthRoleId>(
-    initialSession?.authRoleId ??
-      (initialSession?.userRole === 'phc-pharmacist'
-        ? 'phc-pharmacist'
-        : 'cmho-officer'),
-  );
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
-    Boolean(initialSession?.isAuthenticated),
-  );
-  const [loginModalOpen, setLoginModalOpen] = useState<boolean>(false);
-  const [activePhcId, setActivePhcId] = useState<string>(
-    initialSession?.activePhcId ?? 'PHC-04',
-  );
-  const [selectedBlock, setSelectedBlock] = useState<string | null>(null);
-  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
-    null,
-  );
-  const [language, setLanguage] = useState<LanguageCode>(
-    initialSession?.language ?? 'en',
-  );
-  const [liveStreamEnabled, setLiveStreamEnabled] = useState<boolean>(false);
-  const [lastStreamPulse, setLastStreamPulse] = useState<string | null>(null);
-
-  const [committedOcrRecords, setCommittedOcrRecords] = useState<
-    CommittedOcrBatch[]
-  >(initialSession?.committedOcrRecords ?? []);
-  const [approvalQueue, setApprovalQueue] = useState<ApprovalRecommendation[]>(
-    initialSession?.approvalQueue ?? [],
-  );
-  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(
-    initialSession?.auditLog ?? [],
-  );
-  const [dispensingEvents, setDispensingEvents] = useState<DispensingEvent[]>(
-    initialSession?.dispensingEvents ?? [],
-  );
-  const [feedbackMessage, setFeedbackMessage] = useState<{
-    type: 'ok' | 'blocked';
-    text: string;
-  } | null>(null);
-
-  const queueRef = useRef<ApprovalRecommendation[]>(
-    initialSession?.approvalQueue ?? [],
-  );
-  const seqRef = useRef<number>(
-    (initialSession?.auditLog?.length ?? 0) +
-      (initialSession?.approvalQueue?.length ?? 0) +
-      (initialSession?.dispensingEvents?.length ?? 0) +
-      10,
-  );
-  const streamTickRef = useRef<number>(0);
-
-  // Persist operational twin state to browser localStorage (synthetic demo continuity)
-  useEffect(() => {
-    savePersistedSession({
-      isAuthenticated,
-      selectedDistrict,
-      dayOffset,
-      language,
-      userRole,
-      authRoleId,
-      activePhcId,
-      committedOcrRecords,
-      approvalQueue,
-      auditLog,
-      dispensingEvents,
-      savedAtIso: new Date().toISOString(),
-    });
-  }, [
-    isAuthenticated,
-    selectedDistrict,
-    dayOffset,
-    language,
-    userRole,
-    authRoleId,
-    activePhcId,
-    committedOcrRecords,
-    approvalQueue,
-    auditLog,
-    dispensingEvents,
-  ]);
-
-  const transferInstructions: TwinTransferInstruction[] = useMemo(
-    () =>
-      approvalQueue.map((q) => ({
-        district: q.district,
-        originFacilityId: q.originFacilityId,
-        destinationFacilityId: q.destinationFacilityId,
-        medicineId: q.medicineId,
-        batchNumber: q.batchNumber,
-        expiryDate: q.expiryDate,
-        quantity: q.quantity,
-        status: q.status,
-        approvedDayOffset: q.approvedDayOffset,
-        receivedDayOffset: q.receivedDayOffset,
-      })),
-    [approvalQueue],
-  );
-
-  const twin = useMemo(
-    () =>
-      simulateDistrictTwin(
-        selectedDistrict,
-        dayOffset,
-        committedOcrRecords,
-        transferInstructions,
-        dispensingEvents,
-      ),
-    [
-      selectedDistrict,
-      dayOffset,
-      committedOcrRecords,
-      transferInstructions,
-      dispensingEvents,
-    ],
-  );
-
-  const kpis = useMemo(() => computeDistrictKPIs(twin), [twin]);
-
-  const facilitySummaries = useMemo(
-    () => computeFacilitySummaries(twin, kpis),
-    [twin, kpis],
-  );
-
-  const blockOptions = useMemo(
-    () => Array.from(new Set(twin.facilities.map((f) => f.block))),
-    [twin.facilities],
-  );
-
-  const currentOfficer = useMemo(
-    () => buildOfficerSession(authRoleId, activePhcId),
-    [authRoleId, activePhcId],
-  );
-
-  const committedCountForDistrict = useMemo(
-    () =>
-      committedOcrRecords.filter((c) => c.district === selectedDistrict).length,
-    [committedOcrRecords, selectedDistrict],
-  );
-
-  // Live telemetry stream (OFF by default; ticks micro-dispensing every 4s when ON)
-  useEffect(() => {
-    if (!liveStreamEnabled) return undefined;
-
-    const timer = window.setInterval(() => {
-      streamTickRef.current += 1;
-      const tick = streamTickRef.current;
-      const phcId = PHC_IDS[tick % PHC_IDS.length];
-      const candidates = kpis.facilityMedicineStatuses.filter(
-        (s) => s.facilityId === phcId && s.usableStock >= 3,
-      );
-      if (candidates.length === 0) return;
-      const target = candidates[tick % candidates.length];
-      const qty = (tick % 3) + 1;
-      const nowTime = new Date().toTimeString().slice(0, 8);
-
-      setDispensingEvents((prev) => [
-        {
-          id: `STR-${tick}`,
-          district: selectedDistrict,
-          dayOffset,
-          facilityId: phcId,
-          medicineId: target.medicineId,
-          quantity: qty,
-          source: 'Live Stream',
-          timestamp: `${twin.simDate} ${nowTime}`,
-        },
-        ...prev,
-      ]);
-      setLastStreamPulse(`${phcId} ${target.medicineId} -${qty} (${nowTime})`);
-    }, 4000);
-
-    return () => window.clearInterval(timer);
-  }, [liveStreamEnabled, selectedDistrict, dayOffset, twin.simDate, kpis]);
-
-  const appendAuditEntry = (params: {
-    action: AuditActionType;
-    rec: ApprovalRecommendation;
-    beforeUnits: number;
-    afterUnits: number;
-    note: string;
-  }) => {
-    seqRef.current += 1;
-    const delta = params.afterUnits - params.beforeUnits;
-    const entry: AuditLogEntry = {
-      eventId: `AUD-${String(seqRef.current).padStart(4, '0')}`,
-      simTimestamp: `${twin.simDate}T10:${String(10 + (seqRef.current % 49)).padStart(2, '0')}:00+05:30`,
-      district: selectedDistrict,
-      actorRole: SIMULATED_ACTOR_ROLE,
-      actorUserId: currentOfficer.userId,
-      actorRoleTitle: currentOfficer.roleTitle,
-      facilityScope: currentOfficer.facilityScope,
-      action: params.action,
-      recommendationId: params.rec.id,
-      transferId: params.rec.transferId,
-      originFacilityId: params.rec.originFacilityId,
-      destinationFacilityId: params.rec.destinationFacilityId,
-      medicineName: params.rec.medicineName,
-      batchNumber: params.rec.batchNumber,
-      quantity: params.rec.quantity,
-      totalPhysicalBefore: params.beforeUnits,
-      totalPhysicalAfter: params.afterUnits,
-      conservationDelta: delta,
-      conservationCheck:
-        delta === 0
-          ? 'CONSERVED (Δ 0 units)'
-          : `DISCREPANCY (${delta > 0 ? '+' : ''}${delta})`,
-      note: params.note,
-    };
-    setAuditLog((prev) => [entry, ...prev]);
-  };
-
-  const handleDistrictChange = (district: DistrictName) => {
-    setSelectedDistrict(district);
-    setSelectedBlock(null);
-    setSelectedFacilityId(null);
-    setFeedbackMessage(null);
-  };
-
-  const handleSelectBlock = (block: string | null) => {
-    setSelectedBlock(block);
-    setSelectedFacilityId(null);
-  };
-
-  const handleSignIn = (roleId: AuthRoleId, phcId?: string) => {
-    setIsAuthenticated(true);
-    setAuthRoleId(roleId);
-    if (roleId === 'phc-pharmacist') {
-      const targetPhc = phcId ?? activePhcId;
-      setActivePhcId(targetPhc);
-      setSelectedFacilityId(targetPhc);
-      setUserRole('phc-pharmacist');
-    } else {
-      setUserRole('district-officer');
-    }
-    setFeedbackMessage(null);
-  };
-
-  const handleSignOut = () => {
-    setIsAuthenticated(false);
-    setLoginModalOpen(false);
-  };
-
-  const handleRoleChange = (role: ConsoleRole) => {
-    setUserRole(role);
-    if (role === 'phc-pharmacist') {
-      setAuthRoleId('phc-pharmacist');
-    } else if (authRoleId === 'phc-pharmacist') {
-      setAuthRoleId('cmho-officer');
-    }
-  };
-
-  const handleSelectHealthCentre = (facilityId: string | null) => {
-    setSelectedFacilityId(facilityId);
-    if (facilityId === null) {
-      return;
-    }
-    if (facilityId.startsWith('PHC-')) {
-      setActivePhcId(facilityId);
-      if (userRole === 'district-officer') {
-        setActiveModule('command-centre');
-      }
-      return;
-    }
-    setUserRole('district-officer');
-    setActiveModule('command-centre');
-  };
-
-  const handleStepDay = () => {
-    setDayOffset((prev) => Math.min(MAX_SIM_DAY_OFFSET, prev + 1));
-  };
-
-  const handleSelectSimDate = (isoDate: string) => {
-    const delta = daysBetweenIsoDates(BASE_SIM_DATE, isoDate);
-    setDayOffset(Math.max(0, Math.min(MAX_SIM_DAY_OFFSET, delta)));
-  };
-
-  const handleJumpDays = (delta: number) => {
-    setDayOffset((prev) => Math.max(0, Math.min(MAX_SIM_DAY_OFFSET, prev + delta)));
-  };
-
-  const handleResetSimulation = () => {
-    setDayOffset(0);
-    setCommittedOcrRecords([]);
-    setDispensingEvents([]);
-    setLiveStreamEnabled(false);
-    setLastStreamPulse(null);
-    queueRef.current = [];
-    setApprovalQueue([]);
-    setAuditLog([]);
-    setFeedbackMessage(null);
-  };
-
-  const canReset =
-    dayOffset > 0 ||
-    committedOcrRecords.length > 0 ||
-    approvalQueue.length > 0 ||
-    auditLog.length > 0 ||
-    dispensingEvents.length > 0;
-
-  const handleCommitOcrRecords = (records: CommittedOcrBatch[]) => {
-    setCommittedOcrRecords((prev) => [...prev, ...records]);
-  };
-
-  const handleRecordDispensing = (
-    facilityId: string,
-    medicineId: string,
-    quantity: number,
-  ) => {
-    seqRef.current += 1;
-    const nowTime = new Date().toTimeString().slice(0, 8);
-    setDispensingEvents((prev) => [
-      {
-        id: `DSP-${seqRef.current}`,
-        district: selectedDistrict,
-        dayOffset,
-        facilityId,
-        medicineId,
-        quantity,
-        source: 'PHC Field Desk',
-        timestamp: `${twin.simDate} ${nowTime}`,
-      },
-      ...prev,
-    ]);
-  };
-
-  const handleQueueTransfers = (transfers: TransferPlanItem[]) => {
-    const beforeUnits = computeTotalPhysicalUnits(twin);
-    const currentQueue = [...queueRef.current];
-    let queuedCount = 0;
-    let duplicateCount = 0;
-
-    for (const trf of transfers) {
-      const existing = currentQueue.find(
-        (q) =>
-          q.district === selectedDistrict &&
-          q.originFacilityId === trf.fromFacilityId &&
-          q.destinationFacilityId === trf.toFacilityId &&
-          q.batchNumber === trf.batchNumber &&
-          q.status !== 'Rejected',
-      );
-
-      if (existing) {
-        duplicateCount += 1;
-        appendAuditEntry({
-          action: 'DUPLICATE_BLOCKED',
-          rec: existing,
-          beforeUnits,
-          afterUnits: beforeUnits,
-          note: `Duplicate queue blocked for ${trf.transferId} (${existing.id} already ${existing.status}).`,
-        });
-        continue;
-      }
-
-      seqRef.current += 1;
-      const newRec: ApprovalRecommendation = {
-        id: `REC-${String(seqRef.current).padStart(3, '0')}`,
-        transferId: trf.transferId,
-        district: selectedDistrict,
-        originFacilityId: trf.fromFacilityId,
-        originFacilityName: trf.fromFacilityName,
-        destinationFacilityId: trf.toFacilityId,
-        destinationFacilityName: trf.toFacilityName,
-        medicineId: trf.medicineId,
-        medicineName: trf.medicineName,
-        strength: trf.strength,
-        dosageForm: trf.dosageForm,
-        unit: trf.unit,
-        batchNumber: trf.batchNumber,
-        expiryDate: trf.expiryDate,
-        quantity: trf.quantity,
-        distanceKm: trf.distanceKm,
-        isNearExpiryRescue: trf.isNearExpiryRescue,
-        reason: formatRecommendationReason(trf),
-        status: 'Pending',
-        queuedDayOffset: dayOffset,
-      };
-      currentQueue.push(newRec);
-      queuedCount += 1;
-
-      appendAuditEntry({
-        action: 'QUEUED',
-        rec: newRec,
-        beforeUnits,
-        afterUnits: beforeUnits,
-        note: `Queued ${newRec.quantity} ${newRec.unit} (${newRec.reason}) for simulated nodal approval.`,
-      });
-    }
-
-    queueRef.current = currentQueue;
-    setApprovalQueue(currentQueue);
-
-    if (duplicateCount > 0 && queuedCount === 0) {
-      setFeedbackMessage({
-        type: 'blocked',
-        text: `Duplicate queue blocked: ${duplicateCount} recommendation(s) already active in Approval Queue (logged as DUPLICATE_BLOCKED).`,
-      });
-    } else if (queuedCount > 0) {
-      setFeedbackMessage({
-        type: 'ok',
-        text: `Queued ${queuedCount} recommendation(s) in Pending status with zero stock movement.`,
-      });
-    }
-  };
-
-  const handleTransitionRecommendation = (
-    recommendationId: string,
-    targetStatus: ApprovalStatus,
-  ) => {
-    const currentQueue = [...queueRef.current];
-    const targetIdx = currentQueue.findIndex((q) => q.id === recommendationId);
-    if (targetIdx === -1) return;
-
-    const current = currentQueue[targetIdx];
-    const beforeTwin = simulateDistrictTwin(
-      selectedDistrict,
-      dayOffset,
-      committedOcrRecords,
-      currentQueue.map((q) => ({
-        district: q.district,
-        originFacilityId: q.originFacilityId,
-        destinationFacilityId: q.destinationFacilityId,
-        medicineId: q.medicineId,
-        batchNumber: q.batchNumber,
-        expiryDate: q.expiryDate,
-        quantity: q.quantity,
-        status: q.status,
-        approvedDayOffset: q.approvedDayOffset,
-        receivedDayOffset: q.receivedDayOffset,
-      })),
-      dispensingEvents,
-    );
-    const beforeUnits = computeTotalPhysicalUnits(beforeTwin);
-
-    const isValidTransition =
-      (current.status === 'Pending' &&
-        (targetStatus === 'Approved' || targetStatus === 'Rejected')) ||
-      (current.status === 'Approved' && targetStatus === 'Dispatched') ||
-      (current.status === 'Dispatched' && targetStatus === 'Received');
-
-    if (!isValidTransition) {
-      appendAuditEntry({
-        action: 'DUPLICATE_BLOCKED',
-        rec: current,
-        beforeUnits,
-        afterUnits: beforeUnits,
-        note: `Blocked invalid/duplicate transition ${current.status} -> ${targetStatus} for ${current.id}.`,
-      });
-      setFeedbackMessage({
-        type: 'blocked',
-        text: `Duplicate/invalid transition blocked for ${current.id}: already in ${current.status} state (logged as DUPLICATE_BLOCKED).`,
-      });
-      return;
-    }
-
-    const updated: ApprovalRecommendation = {
-      ...current,
-      status: targetStatus,
-      approvedDayOffset:
-        targetStatus === 'Approved' ? dayOffset : current.approvedDayOffset,
-      receivedDayOffset:
-        targetStatus === 'Received' ? dayOffset : current.receivedDayOffset,
-    };
-
-    currentQueue[targetIdx] = updated;
-    queueRef.current = currentQueue;
-    setApprovalQueue(currentQueue);
-
-    const afterTwin = simulateDistrictTwin(
-      selectedDistrict,
-      dayOffset,
-      committedOcrRecords,
-      currentQueue.map((q) => ({
-        district: q.district,
-        originFacilityId: q.originFacilityId,
-        destinationFacilityId: q.destinationFacilityId,
-        medicineId: q.medicineId,
-        batchNumber: q.batchNumber,
-        expiryDate: q.expiryDate,
-        quantity: q.quantity,
-        status: q.status,
-        approvedDayOffset: q.approvedDayOffset,
-        receivedDayOffset: q.receivedDayOffset,
-      })),
-      dispensingEvents,
-    );
-    const afterUnits = computeTotalPhysicalUnits(afterTwin);
-
-    const actionMap: Record<
-      Exclude<ApprovalStatus, 'Pending'>,
-      AuditActionType
-    > = {
-      Approved: 'APPROVED_RESERVED',
-      Rejected: 'REJECTED',
-      Dispatched: 'DISPATCHED',
-      Received: 'RECEIVED_CONFIRMED',
-    };
-
-    const noteMap: Record<Exclude<ApprovalStatus, 'Pending'>, string> = {
-      Approved: `Reserved ${updated.quantity} ${updated.unit} at donor ${updated.originFacilityId}; destination stock unchanged.`,
-      Rejected: `Rejected recommendation ${updated.id}; zero stock reserved or moved.`,
-      Dispatched: `Dispatched in-transit from ${updated.originFacilityId} to ${updated.destinationFacilityId}; donor reservation remains locked.`,
-      Received: `Confirmed receipt at ${updated.destinationFacilityId} (tagged AyuGrid Transfer); donor physical & reserved debited by ${updated.quantity} ${updated.unit}.`,
-    };
-
-    const action =
-      actionMap[targetStatus as Exclude<ApprovalStatus, 'Pending'>];
-    const note = noteMap[targetStatus as Exclude<ApprovalStatus, 'Pending'>];
-
-    appendAuditEntry({
-      action,
-      rec: updated,
-      beforeUnits,
-      afterUnits,
-      note,
-    });
-    setFeedbackMessage({
-      type: 'ok',
-      text: `${updated.id} transitioned to ${targetStatus}. ${note} Physical stock conserved (${beforeUnits.toLocaleString()} → ${afterUnits.toLocaleString()}).`,
-    });
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <LanguageProvider language={language}>
-        <LoginModal
-          isOpen
-          isFullScreen
-          currentOfficer={currentOfficer}
-          activePhcId={activePhcId}
-          phcIds={PHC_IDS}
-          onSignIn={handleSignIn}
-        />
-      </LanguageProvider>
-    );
+function readStoredLocale(): LocaleCode {
+  try {
+    return (localStorage.getItem(LANG_KEY) as LocaleCode) || 'en';
+  } catch {
+    return 'en';
   }
+}
+
+export function App() {
+  const [activeSection, setActiveSection] = useState<SectionId>('facility');
+  const [locale, setLocale] = useState<LocaleCode>(() => readStoredLocale());
+  const [selectedState, setSelectedState] = useState<string>('Karnataka');
+  const [selectedDistrict, setSelectedDistrict] = useState<string>('Raichur');
+  const [activeFacilityCode, setActiveFacilityCode] = useState<string>('ALL');
+  const [roleCode, setRoleCode] = useState<RoleCode>('USR-CMHO-01');
+
+  const [directory, setDirectory] = useState<IndiaDirectorySummary | null>(null);
+  const [readiness, setReadiness] = useState<GovReadinessResponse | null>(null);
+  const [facilities, setFacilities] = useState<GeoFacility[]>([]);
+  const [stockData, setStockData] = useState<DistrictStockResponse | null>(null);
+  const [indents, setIndents] = useState<IndentRequestItem[]>([]);
+  const [cmoOverview, setCmoOverview] = useState<CmoOverviewResponse | null>(null);
+  const [benchmark, setBenchmark] = useState<BenchmarkSummary | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditRecordItem[]>([]);
+
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isOptimizing, setIsOptimizing] = useState<boolean>(false);
+  const [uploadReport, setUploadReport] = useState<{
+    filename: string;
+    message: string;
+    rejected_rows: number;
+    duplicate_upload: boolean;
+    errors: { row_number: number; reason: string }[];
+  } | null>(null);
+  const [facilityImportMsg, setFacilityImportMsg] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
+
+  const [auditDistrictScope, setAuditDistrictScope] = useState<'DISTRICT' | 'ALL'>('DISTRICT');
+  const [sseConnected, setSseConnected] = useState<boolean>(false);
+  const [liveToast, setLiveToast] = useState<string | null>(null);
+  const loadReqIdRef = useRef<number>(0);
+
+  const role = ROLE_PROFILES[roleCode];
+
+  const loadDirectoryAndGov = useCallback(async () => {
+    const [dir, gov] = await Promise.all([fetchIndiaDirectory(), fetchGovReadiness()]);
+    setDirectory(dir);
+    setReadiness(gov);
+  }, []);
+
+  const loadWorkspace = useCallback(async () => {
+    const reqId = ++loadReqIdRef.current;
+    setIsLoading(true);
+    try {
+      const districtQuery = auditDistrictScope === 'DISTRICT' ? selectedDistrict : 'ALL';
+      const [facs, stock, indList, cmo, logs] = await Promise.all([
+        fetchDistrictFacilities(selectedState, selectedDistrict),
+        fetchDistrictStock(selectedState, selectedDistrict),
+        fetchFacilityIndents(selectedState, selectedDistrict),
+        fetchCmoOverview(selectedState, selectedDistrict),
+        fetchAuditRecords('ALL', districtQuery),
+      ]);
+      if (reqId !== loadReqIdRef.current) return;
+      setFacilities(facs);
+      setStockData(stock);
+      setIndents(indList);
+      setCmoOverview(cmo);
+      setAuditLogs(logs);
+      setBanner((prev) => (prev?.kind === 'error' ? null : prev));
+    } catch (err) {
+      if (reqId !== loadReqIdRef.current) return;
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Failed to load district workspace',
+      });
+    } finally {
+      if (reqId === loadReqIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [selectedState, selectedDistrict, auditDistrictScope]);
+
+  const loadWorkspaceRef = useRef(loadWorkspace);
+  loadWorkspaceRef.current = loadWorkspace;
+  const selectedDistrictRef = useRef(selectedDistrict);
+  selectedDistrictRef.current = selectedDistrict;
+
+  useEffect(() => {
+    void loadDirectoryAndGov();
+  }, [loadDirectoryAndGov]);
+
+  useEffect(() => {
+    void loadWorkspace();
+    const timer = window.setInterval(() => {
+      void loadWorkspace();
+    }, 45000);
+    return () => window.clearInterval(timer);
+  }, [loadWorkspace]);
+
+  useEffect(() => {
+    const isLocalHost =
+      window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
+
+    if (isLocalHost) {
+      const es = new EventSource('/api/events/stream');
+      es.onopen = () => setSseConnected(true);
+      es.onerror = () => setSseConnected(false);
+      es.onmessage = (event) => {
+        setSseConnected(true);
+        try {
+          const data = JSON.parse(event.data) as {
+            event_type?: string;
+            district?: string;
+            summary?: string;
+          };
+          if (data.event_type && data.event_type !== 'CONNECTED') {
+            const activeDist = selectedDistrictRef.current.toLowerCase();
+            const evtDist = (data.district || '').toLowerCase();
+            if (!evtDist || evtDist === 'all' || evtDist.includes(activeDist)) {
+              setLiveToast(`${data.event_type}: ${data.summary ?? 'Ledger updated'}`);
+              void loadWorkspaceRef.current();
+            }
+          }
+        } catch {
+          // Ignore malformed SSE packets
+        }
+      };
+      return () => {
+        es.close();
+        setSseConnected(false);
+      };
+    }
+
+    // Public tunnel / edge proxy mode: poll O(1) sequence endpoint to avoid 5-minute SSE idle drops
+    let cancelled = false;
+    let lastSeq: number | null = null;
+    const pollStatus = async () => {
+      try {
+        const res = await fetch('/api/events/status', { cache: 'no-store' });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          seq?: number;
+          event_type?: string;
+          district?: string;
+          summary?: string;
+        };
+        setSseConnected(true);
+        const seq = typeof data.seq === 'number' ? data.seq : 0;
+        if (lastSeq !== null && seq > lastSeq && data.event_type && data.event_type !== 'CONNECTED') {
+          const activeDist = selectedDistrictRef.current.toLowerCase();
+          const evtDist = (data.district || '').toLowerCase();
+          if (!evtDist || evtDist === 'all' || evtDist.includes(activeDist)) {
+            setLiveToast(`${data.event_type}: ${data.summary ?? 'Ledger updated'}`);
+            void loadWorkspaceRef.current();
+          }
+        }
+        lastSeq = seq;
+      } catch {
+        if (!cancelled) setSseConnected(false);
+      }
+    };
+    void pollStatus();
+    const statusTimer = window.setInterval(() => void pollStatus(), 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(statusTimer);
+      setSseConnected(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!liveToast) return;
+    const timer = window.setTimeout(() => setLiveToast(null), 7000);
+    return () => window.clearTimeout(timer);
+  }, [liveToast]);
+
+  const allStatesAndUts = useMemo(
+    () => [...(directory?.states ?? []), ...(directory?.union_territories ?? [])],
+    [directory],
+  );
+
+  const districtsForState = useMemo(() => {
+    const found = allStatesAndUts.find((s) => s.name === selectedState);
+    return found?.districts ?? ['Raichur'];
+  }, [allStatesAndUts, selectedState]);
+
+  const handleSelectLocale = (next: LocaleCode) => {
+    setLocale(next);
+    try {
+      localStorage.setItem(LANG_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleStateChange = (nextState: string) => {
+    setSelectedState(nextState);
+    const found = allStatesAndUts.find((s) => s.name === nextState);
+    setSelectedDistrict(found?.districts[0] ?? 'Raichur');
+    setActiveFacilityCode('ALL');
+    setBenchmark(null);
+  };
+
+  const handleDirectLogin = async (
+    facilityCode: string,
+    nextRole: RoleCode,
+    officerName?: string,
+  ) => {
+    try {
+      const res = await loginFacilityUser({
+        state: selectedState,
+        district: selectedDistrict,
+        facility_code: facilityCode,
+        role_code: nextRole,
+        officer_name: officerName,
+      });
+      setRoleCode(nextRole);
+      setActiveFacilityCode(res.facility_code);
+      setBanner({
+        kind: 'info',
+        text: `Signed in: ${res.officer_name} (${res.role_code} · ${res.facility_code})`,
+      });
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Login failed',
+      });
+    }
+  };
+
+  const handleAdjustStock = async (
+    batch: StockBatchItem,
+    delta: number,
+    reason: string,
+  ) => {
+    try {
+      await adjustFacilityStock({
+        state: selectedState,
+        district: selectedDistrict,
+        facility_code: batch.facility_code,
+        edl_code: batch.edl_code,
+        batch_no: batch.batch_no,
+        delta_units: delta,
+        actor_id: role.userId,
+        actor_role: role.roleTitle,
+        reason,
+      });
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Stock adjustment failed',
+      });
+    }
+  };
+
+  const handleUploadStockCsv = async (file: File) => {
+    try {
+      const res = await importStockSnapshot(file, selectedState, selectedDistrict, role);
+      setUploadReport(res);
+      setBanner({
+        kind: res.duplicate_upload || res.rejected_rows > 0 ? 'error' : 'info',
+        text: res.message,
+      });
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Stock import failed',
+      });
+    }
+  };
+
+  const handleUploadFacilitiesFile = async (file: File) => {
+    try {
+      const res = await importFacilitiesFile(file, selectedState, selectedDistrict, role);
+      setFacilityImportMsg(res.message);
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Facility import failed',
+      });
+    }
+  };
+
+  const handleRunOptimizer = async () => {
+    setIsOptimizing(true);
+    try {
+      const res = await runCmoOptimizer(selectedState, selectedDistrict, role);
+      setBenchmark(res.benchmark);
+      setBanner({
+        kind: 'info',
+        text: `OR-Tools planned ${res.benchmark.joint_allocated_units} units across ${res.eligible_count} route(s) (${res.held_count} held).`,
+      });
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Optimization failed',
+      });
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
+
+  const handleApprove = async (order: TransferRouteItem) => {
+    try {
+      await approveTransfer(order.id, order.offered_units, role);
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({ kind: 'error', text: err instanceof Error ? err.message : 'Approve failed' });
+    }
+  };
+
+  const handleReject = async (order: TransferRouteItem) => {
+    try {
+      await rejectTransfer(order.id, role);
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({ kind: 'error', text: err instanceof Error ? err.message : 'Reject failed' });
+    }
+  };
+
+  const handleDispatch = async (order: TransferRouteItem) => {
+    try {
+      const carrier =
+        order.transport_mode === 'COLD_CHAIN_VAN'
+          ? 'Cold-Chain Van 2-8C (KA-36-G-0114)'
+          : 'District Supply Van (KA-36-G-0208)';
+      await dispatchTransport(order.id, carrier, role);
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({ kind: 'error', text: err instanceof Error ? err.message : 'Dispatch failed' });
+    }
+  };
+
+  const handleReceive = async (order: TransferRouteItem, units: number) => {
+    try {
+      await receiveTransport(order.id, units, role);
+      await loadWorkspace();
+    } catch (err) {
+      setBanner({ kind: 'error', text: err instanceof Error ? err.message : 'Receipt failed' });
+    }
+  };
+
+  const sections: {
+    id: SectionId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'facility', label: t(locale, 'tabFacility'), icon: Building2 },
+    { id: 'cmo', label: t(locale, 'tabCmo'), icon: Shield },
+    { id: 'transport', label: t(locale, 'tabTransport'), icon: Truck },
+    { id: 'audit', label: t(locale, 'tabAudit'), icon: ClipboardList },
+    { id: 'gov', label: t(locale, 'tabGov'), icon: Globe2 },
+  ];
 
   return (
-    <LanguageProvider language={language}>
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <Sidebar
-        activeModule={activeModule}
-        onSelectModule={(modId) => {
-          setUserRole('district-officer');
-          setActiveModule(modId);
-        }}
-        stateCode={twin.stateCode}
-        language={language}
-      />
+    <div className="min-h-screen bg-[#F4F6F9] text-[#0F172A]">
+      {/* Top Navy Bar + 5 Dedicated Section Tabs */}
+      <header className="sticky top-0 z-20 border-b border-slate-300 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0F2942] px-6 py-2.5 text-white">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded border border-teal-400/50 bg-[#0F766E]">
+              <Activity className="h-4 w-4 text-white" />
+            </div>
+            <div>
+              <h1 className="text-sm font-bold tracking-tight text-white">
+                {t(locale, 'appTitle')}
+              </h1>
+              <p className="text-[11px] text-slate-300">{t(locale, 'appSubtitle')}</p>
+            </div>
+          </div>
 
-      <div className="min-w-0 pl-64">
-        <TopBar
-          selectedDistrict={selectedDistrict}
-          onDistrictChange={handleDistrictChange}
-          blockOptions={blockOptions}
-          selectedBlock={selectedBlock}
-          onSelectBlock={handleSelectBlock}
-          facilitySummaries={facilitySummaries}
-          selectedFacilityId={selectedFacilityId}
-          onSelectFacility={handleSelectHealthCentre}
-          currentOfficer={currentOfficer}
-          onOpenLoginModal={() => setLoginModalOpen(true)}
-          onSignOut={handleSignOut}
-          simDate={twin.simDate}
-          dayOffset={dayOffset}
-          onStepDay={handleStepDay}
-          onSelectSimDate={handleSelectSimDate}
-          onJumpDays={handleJumpDays}
-          onResetSimulation={handleResetSimulation}
-          canReset={canReset}
-          userRole={userRole}
-          onRoleChange={handleRoleChange}
-          activePhcId={activePhcId}
-          onChangePhcId={(phcId) => {
-            setActivePhcId(phcId);
-            setSelectedFacilityId(phcId);
-          }}
-          phcIds={PHC_IDS}
-          liveStreamEnabled={liveStreamEnabled}
-          onToggleLiveStream={() => setLiveStreamEnabled((prev) => !prev)}
-          lastStreamPulse={lastStreamPulse}
-          language={language}
-          onLanguageChange={setLanguage}
-        />
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[10px] font-bold ${
+                sseConnected
+                  ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                  : 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+              }`}
+              title="Real-Time Server-Sent Events (SSE) Ledger Stream"
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  sseConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+              <span>{sseConnected ? 'LIVE SSE' : 'SYNCING'}</span>
+            </div>
 
-        <main className="mx-auto max-w-7xl p-6">
-          {userRole === 'phc-pharmacist' ? (
-            <PhcFieldDesk
-              twin={twin}
-              kpis={kpis}
-              activePhcId={activePhcId}
-              onChangePhcId={(phcId) => {
-                setActivePhcId(phcId);
-                setSelectedFacilityId(phcId);
+            <div className="inline-flex items-center gap-1.5 rounded border border-white/25 bg-white/10 px-2.5 py-1">
+              <Shield className="h-3.5 w-3.5 text-teal-300" />
+              <select
+                aria-label="Active role"
+                value={roleCode}
+                onChange={(e) => setRoleCode(e.target.value as RoleCode)}
+                className="rounded bg-[#0F2942] px-1.5 py-0.5 font-mono text-[11px] font-bold text-teal-200 focus:outline-none"
+              >
+                {Object.values(ROLE_PROFILES).map((r) => (
+                  <option key={r.userId} value={r.userId}>
+                    {r.userId} · {r.roleTitle}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 rounded border border-white/25 bg-white/10 px-2 py-1">
+              <Languages className="h-3.5 w-3.5 text-teal-300" />
+              <select
+                aria-label="Select regional language"
+                value={locale}
+                onChange={(e) => handleSelectLocale(e.target.value as LocaleCode)}
+                className="rounded bg-[#0F2942] px-1.5 py-0.5 text-[11px] font-semibold text-white focus:outline-none"
+              >
+                {SUPPORTED_LOCALES.map((loc) => (
+                  <option key={loc.code} value={loc.code}>
+                    {loc.nativeLabel} ({loc.label})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Location Cascade + 5 Section Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4F6F9] px-6 py-2">
+          <nav className="flex flex-wrap items-center gap-1.5" aria-label="Primary sections">
+            {sections.map((sec) => {
+              const Icon = sec.icon;
+              const active = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveSection(sec.id)}
+                  className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-[#0F2942] bg-[#0F2942] text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{sec.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              aria-label="Select State or UT"
+              value={selectedState}
+              onChange={(e) => handleStateChange(e.target.value)}
+              className="rounded border border-slate-300 bg-white px-2.5 py-1 font-semibold text-[#0F172A]"
+            >
+              {allStatesAndUts.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name} ({s.entity_type === 'Union Territory' ? 'UT' : 'State'})
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Select District"
+              value={selectedDistrict}
+              onChange={(e) => {
+                setSelectedDistrict(e.target.value);
+                setActiveFacilityCode('ALL');
+                setBenchmark(null);
               }}
-              onRecordDispensing={handleRecordDispensing}
-              recentDispensingEvents={dispensingEvents}
-              approvalQueue={approvalQueue}
-              onTransitionRecommendation={handleTransitionRecommendation}
-              onCommitOcrRecords={handleCommitOcrRecords}
-              committedCountForDistrict={committedCountForDistrict}
-              language={language}
-              onSwitchToDistrictOfficer={() => setUserRole('district-officer')}
-            />
-          ) : activeModule === 'command-centre' ? (
-            <DistrictCommandCentre
-              twin={twin}
-              kpis={kpis}
-              language={language}
-              onSelectDistrict={handleDistrictChange}
-              selectedBlock={selectedBlock}
-              selectedFacilityId={selectedFacilityId}
-              onSelectFacility={setSelectedFacilityId}
-            />
-          ) : activeModule === 'facility-network' ? (
-            <FacilityInventory
-              twin={twin}
-              kpis={kpis}
-              selectedBlock={selectedBlock}
-              selectedFacilityId={selectedFacilityId}
-            />
-          ) : activeModule === 'stockout-radar' ? (
-            <StockoutRiskRadar twin={twin} kpis={kpis} />
-          ) : activeModule === 'batch-expiry' ? (
-            <BatchExpiryLedger twin={twin} kpis={kpis} />
-          ) : activeModule === 'redistribution' ? (
-            <RedistributionOptimizer
-              twin={twin}
-              kpis={kpis}
-              approvalQueue={approvalQueue}
-              onQueueTransfers={handleQueueTransfers}
-              onTransitionRecommendation={handleTransitionRecommendation}
-              lastFeedbackMessage={feedbackMessage}
-              currentOfficer={currentOfficer}
-            />
-          ) : activeModule === 'cold-chain' ? (
-            <ColdChainRoutes twin={twin} kpis={kpis} />
-          ) : activeModule === 'outbreak-surge' ? (
-            <OutbreakSurgePlanner twin={twin} kpis={kpis} />
-          ) : activeModule === 'ai-copilot' ? (
-            <AiOperationsCopilot
-              twin={twin}
-              kpis={kpis}
-              onCommitOcrRecords={handleCommitOcrRecords}
-              committedCountForDistrict={committedCountForDistrict}
-            />
-          ) : (
-            <DataFeedsAudit
-              twin={twin}
-              kpis={kpis}
-              committedRecords={committedOcrRecords}
-              onCommitOcrRecords={handleCommitOcrRecords}
-              auditLog={auditLog}
-              dispensingEvents={dispensingEvents}
-              currentOfficer={currentOfficer}
-            />
-          )}
-        </main>
-      </div>
+              className="rounded border border-slate-300 bg-white px-2.5 py-1 font-semibold text-[#0F172A]"
+            >
+              {districtsForState.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
 
-      <LoginModal
-        isOpen={loginModalOpen}
-        onClose={() => setLoginModalOpen(false)}
-        currentOfficer={currentOfficer}
-        activePhcId={activePhcId}
-        phcIds={PHC_IDS}
-        onSignIn={handleSignIn}
-      />
+            <button
+              type="button"
+              onClick={() => void loadWorkspace()}
+              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>{t(locale, 'btnRefresh')}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-5 p-6">
+        {liveToast && (
+          <div className="flex items-center justify-between rounded border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-950">
+            <span>Live SSE Sync: {liveToast}</span>
+            <button
+              type="button"
+              onClick={() => setLiveToast(null)}
+              className="ml-4 font-bold underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {banner && (
+          <div
+            className={`flex items-center justify-between rounded border px-4 py-2.5 text-xs font-semibold ${
+              banner.kind === 'error'
+                ? 'border-rose-300 bg-rose-50 text-rose-900'
+                : 'border-teal-300 bg-teal-50 text-teal-900'
+            }`}
+          >
+            <span>{banner.text}</span>
+            <button
+              type="button"
+              onClick={() => setBanner(null)}
+              className="ml-4 font-bold underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Live KPI Strip */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="rounded border border-slate-300 bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
+              {t(locale, 'kpiFacilities')}
+            </div>
+            <div className="mt-1 font-mono text-xl font-bold text-[#0F2942]">
+              {facilities.length}
+            </div>
+          </div>
+          <div className="rounded border border-slate-300 bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
+              {t(locale, 'kpiUsable')}
+            </div>
+            <div className="mt-1 font-mono text-xl font-bold text-[#0F2942]">
+              {stockData?.total_usable_units ?? 0}
+            </div>
+          </div>
+          <div className="rounded border border-slate-300 bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
+              {t(locale, 'kpiReserved')}
+            </div>
+            <div className="mt-1 font-mono text-xl font-bold text-teal-700">
+              {stockData?.total_reserved_units ?? 0}
+            </div>
+          </div>
+          <div className="rounded border border-slate-300 bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
+              {t(locale, 'kpiCritical')}
+            </div>
+            <div className="mt-1 font-mono text-xl font-bold text-rose-700">
+              {stockData?.critical_batches ?? 0}
+            </div>
+          </div>
+          <div className="rounded border border-slate-300 bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
+              {t(locale, 'kpiHeld')}
+            </div>
+            <div className="mt-1 font-mono text-xl font-bold text-amber-700">
+              {stockData?.held_or_expired_batches ?? 0}
+            </div>
+          </div>
+          <div className="rounded border border-slate-300 bg-white p-3">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
+              {t(locale, 'kpiPlans')}
+            </div>
+            <div className="mt-1 font-mono text-xl font-bold text-[#0F2942]">
+              {(cmoOverview?.transfers ?? []).filter((o) => o.status !== 'HELD').length} /{' '}
+              {(cmoOverview?.transfers ?? []).filter((o) => o.status === 'HELD').length}
+            </div>
+          </div>
+        </section>
+
+        {activeSection === 'facility' && (
+          <FacilitySection
+            stateName={selectedState}
+            districtName={selectedDistrict}
+            facilities={facilities}
+            batches={stockData?.batches ?? []}
+            indents={indents}
+            medicines={stockData?.medicines ?? []}
+            activeFacilityCode={activeFacilityCode}
+            role={role}
+            locale={locale}
+            onDirectLogin={(f, r, n) => void handleDirectLogin(f, r, n)}
+            onAdjustStock={(b, d, r) => void handleAdjustStock(b, d, r)}
+            onUploadStockCsv={(f) => void handleUploadStockCsv(f)}
+            onDataCommitted={() => void loadWorkspace()}
+            uploadReport={uploadReport}
+          />
+        )}
+
+        {activeSection === 'cmo' && (
+          <CmoSection
+            overview={cmoOverview}
+            benchmark={benchmark}
+            role={role}
+            locale={locale}
+            isOptimizing={isOptimizing}
+            onRunOptimizer={() => void handleRunOptimizer()}
+            onApprove={(o) => void handleApprove(o)}
+            onReject={(o) => void handleReject(o)}
+          />
+        )}
+
+        {activeSection === 'transport' && (
+          <TransportSection
+            facilities={facilities}
+            transfers={cmoOverview?.transfers ?? []}
+            role={role}
+            activeFacilityCode={activeFacilityCode}
+            locale={locale}
+            onDispatch={(o) => void handleDispatch(o)}
+            onReceive={(o, u) => void handleReceive(o, u)}
+          />
+        )}
+
+        {activeSection === 'audit' && (
+          <AuditSection
+            logs={auditLogs}
+            locale={locale}
+            selectedDistrict={selectedDistrict}
+            districtScope={auditDistrictScope}
+            onDistrictScopeChange={setAuditDistrictScope}
+          />
+        )}
+
+        {activeSection === 'gov' && (
+          <GovInvolvementSection
+            directory={directory}
+            readiness={readiness}
+            facilities={facilities}
+            selectedState={selectedState}
+            selectedDistrict={selectedDistrict}
+            role={role}
+            onSelectLocation={(st, dist) => {
+              setSelectedState(st);
+              setSelectedDistrict(dist);
+              setActiveFacilityCode('ALL');
+              setActiveSection('facility');
+            }}
+            onUploadFacilitiesFile={(f) => void handleUploadFacilitiesFile(f)}
+            facilityImportMsg={facilityImportMsg}
+          />
+        )}
+      </main>
     </div>
-    </LanguageProvider>
   );
-};
+}
 
 export default App;

@@ -17,7 +17,6 @@ export interface SignedInOfficer {
   displayName: string;
   roleId: AuthRoleId;
   roleTitle: string;
-  abdmHprId: string;
   facilityScope: string;
   permissions: RolePermissions;
 }
@@ -27,7 +26,6 @@ export interface SandboxAccountSpec {
   displayName: string;
   roleId: AuthRoleId;
   roleTitle: string;
-  abdmHprId: string;
   defaultScope: string;
   permissionsSummary: string[];
   permissions: RolePermissions;
@@ -39,12 +37,11 @@ export const SANDBOX_ACCOUNTS: SandboxAccountSpec[] = [
     displayName: 'Dr. Aravind Deshmukh',
     roleId: 'cmho-officer',
     roleTitle: 'District Approving Officer (CMHO / CDMO)',
-    abdmHprId: 'HPR-KA-2026-88412',
     defaultScope: 'District-Wide (15 Nodes)',
     permissionsSummary: [
       'Approve & Reserve district-wide OR-Tools transfers',
       'Dispatch stock across Warehouse / CHC / PHC network',
-      'Import e-Aushadhi / DVDMS CSV snapshots & export Audit JSON',
+      'Import CSV / XLSX stock snapshots & export Audit JSON',
     ],
     permissions: {
       canApproveDistrictTransfers: true,
@@ -60,11 +57,10 @@ export const SANDBOX_ACCOUNTS: SandboxAccountSpec[] = [
     displayName: 'Raghavendra Kulkarni',
     roleId: 'warehouse-controller',
     roleTitle: 'District Drug Warehouse Controller',
-    abdmHprId: 'HPR-WH-2026-41905',
     defaultScope: 'WH-01 (District Drug Warehouse)',
     permissionsSummary: [
       'Execute physical dispatches & FEFO expiry quarantine from WH-01',
-      'Import warehouse e-Aushadhi CSV snapshots & export audit bundles',
+      'Import warehouse CSV / XLSX snapshots & export audit bundles',
       'Requires CMHO authorization for district-wide transfer approvals',
     ],
     permissions: {
@@ -81,7 +77,6 @@ export const SANDBOX_ACCOUNTS: SandboxAccountSpec[] = [
     displayName: 'Kavita Sharma (Pharmacist)',
     roleId: 'phc-pharmacist',
     roleTitle: 'PHC Field Pharmacist',
-    abdmHprId: 'HPR-PHC-2026-55309',
     defaultScope: 'PHC-04',
     permissionsSummary: [
       'Record real-time FEFO dispensing & digital register OCR at assigned PHC',
@@ -115,7 +110,6 @@ export function buildOfficerSession(
     displayName: spec.displayName,
     roleId: spec.roleId,
     roleTitle: spec.roleTitle,
-    abdmHprId: spec.abdmHprId,
     facilityScope,
     permissions: { ...spec.permissions },
   };
