@@ -1,16 +1,41 @@
-# Ayugrid — District Healthcare Medicine Logistics & Digital Twin Console
+# AyuGrid Web — District Medicine Redistribution & DVDMS Operations Console
 
-Ayugrid is a government-facing district public health medicine logistics console built around a deterministic Synthetic District Digital Twin (`SYNTHETIC DATA — DIGITAL TWIN`).
+AyuGrid Web is a modular, database-backed public-health supply chain decision-support application aligned with **e-Aushadhi / DVDMS** operational workflows. It combines FEFO batch stock ledgers, deterministic burn-rate math, two-stage **Google OR-Tools CBC** district redistribution optimization, **MedGemma / NLEM EDL** verification with mandatory human confirmation, interactive road-route GIS mapping, and an immutable movement/approval audit trail.
 
-## Architecture & Intelligence Layer Boundary
+## Key Capabilities
 
-- **Source-of-Truth Boundary**: Ayugrid operates strictly as a decision-support, forecasting, and optimization intelligence layer over upstream state telemetry feeds (`e-Aushadhi Sync`, `DVMS Feed`) and human-verified physical stock registers (`Register OCR`).
-- **Advisory AI Guardrails**: Gemini Vision (`POST /api/digitize-register`) extracts structured ledger fields with `null` on smudged/illegible cells and isolates untrusted margin instructions. Gemini Decision Intelligence (`POST /api/decision-intelligence`) explains pre-computed simulation KPIs and OR-Tools transfer plans without altering quantities or authorizing transfers.
-- **Simulated Official Approval State Machine**: All dispatch approvals (`Pending -> Approved -> Dispatched -> Received`) are explicitly marked as simulated operational workflows with strict physical stock conservation (`Δ = 0` units across donor reservation, transit, and destination receipt).
+- **All-India LGD Directory & Facility Hierarchy:** Covers 28 States, 8 Union Territories, 192 directory districts, and hierarchical facility tiers (`DDW` → `DH`, `SDH`, `CHC`, `PHC`, `HWC`) with explicit provenance (`PUBLIC_FACILITY_LIST`, `GOV_PORTAL_IMPORT`, `DVDMS_EXPORT_IMPORT`, `FIELD_VERIFIED_COUNT`).
+- **5 DVDMS Facility Desks (`Facility`):** Batch Stock Ledger & QC release/quarantine, Supplier PO Inward Receipt, Last-Mile Drug Distribution Counter (DDC) auto-FEFO dispensing, Online Facility Indents & Direct Warehouse Issue, Condemnation Write-Offs (`CNDM-...`), CSV/XLSX Snapshot Ingestion, and assistive MedGemma EDL mapping.
+- **District Approval & Solver (`CMO`):** Shortage alerts (<14d coverage), near-expiry/expired alerts, joint **OR-Tools CBC** redistribution vs. first-come-first-served baseline comparison, explicit hold reason codes (`COLD_CHAIN_MISMATCH`, `STALE_STOCK_COUNT`, `EXPIRED_BATCH`, etc.), and role-gated Approve/Reject actions (`USR-CMHO-01`, `USR-WHC-02`, `USR-PHC-04`).
+- **Interactive Routing & Gate Pass (`Transportation`):** Leaflet + OpenStreetMap district coverage map with OSRM road route polylines (Haversine fallback), Dispatch → In-Transit → Physical Receipt reconciliation with idempotent `event_id` protection, and printable Delivery Challans (`CHLN-...`).
+- **Real-Time Sync & Scoped Audit (`Audit` / `Government Involvement`):** Live SSE / O(1) sequence sync, district-scoped audit log with CSV/JSON export, and 12-language regional UI switcher.
 
-## Local Setup
+## Project Structure
 
-### 1. Backend (`Python 3.11+` / FastAPI / OR-Tools / Google GenAI)
+```text
+├── Dockerfile              # Multi-stage Node 20 + Python 3.12 container (serves SPA + API)
+├── render.yaml             # Render Blueprint configuration
+├── backend/
+│   ├── app/
+│   │   ├── main.py         # FastAPI app, SQLite WAL init, SPA static mount
+│   │   ├── config.py       # Typed settings & optional HF/Gemini/OSRM env vars
+│   │   ├── database.py     # SQLAlchemy engine & session lifecycle
+│   │   ├── api/            # geography, facility_ops, cmo_ops, transport_ops, audit_ops, gov_integration
+│   │   ├── models/         # geo_master, facility_master, drug_master, batch_ledger, indent_and_voucher, audit_ledger
+│   │   └── services/       # directory_loader, stock_math, eligibility_rules, redistribution_solver, voucher_workflow, dvdms_importer, transport_router, medgemma_verifier, audit_service, realtime_events
+│   ├── tests/              # pytest suite (burn math, eligibility, CSV ingestion, OR-Tools benchmark, voucher idempotency)
+│   └── requirements.txt
+└── frontend/
+    └── src/
+        ├── App.tsx         # Top navigation, role/language switcher, live sync
+        ├── api/client.ts   # Typed REST client
+        ├── i18n/locales.ts # 12 Indian regional languages with English fallback
+        └── sections/       # FacilitySection, CmoSection, TransportSection, AuditSection, GovInvolvementSection
+```
+
+## Local Development
+
+### 1. Backend (`Python 3.12`)
 
 ```bash
 cd backend
@@ -22,11 +47,16 @@ python -m venv .venv
 
 pip install -r requirements.txt
 cp .env.example .env
-# Optionally set GEMINI_API_KEY in .env (runs in deterministic fallback mode if unset)
-uvicorn main:app --reload --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8010
 ```
 
-### 2. Frontend (`React 18` / TypeScript / Vite / Tailwind CSS)
+Run backend unit & solver tests:
+
+```bash
+pytest -v backend/tests
+```
+
+### 2. Frontend (`React 18` + `TypeScript` + `Vite`)
 
 ```bash
 cd frontend
@@ -34,50 +64,18 @@ npm install
 npm run dev
 ```
 
-Production build check:
+Build production static assets (served directly by FastAPI on `/` when built):
 
 ```bash
 cd frontend
 npm run build
 ```
 
-## Google Cloud Run Deployment (`backend/`)
+## Deploy on Render
 
-Build and deploy the FastAPI + OR-Tools + Gemini container to Cloud Run on port `8080` with `GEMINI_API_KEY` injected via Secret Manager:
+This repository includes a single-service multi-stage [Dockerfile](./Dockerfile) and [render.yaml](./render.yaml) Blueprint:
 
-```bash
-cd backend
-
-# 1. Build container image with Cloud Build
-gcloud builds submit --tag gcr.io/YOUR_GCP_PROJECT_ID/ayugrid-backend:latest .
-
-# 2. Deploy to Cloud Run (bind GEMINI_API_KEY secret and frontend origin)
-gcloud run deploy ayugrid-backend \
-  --image gcr.io/YOUR_GCP_PROJECT_ID/ayugrid-backend:latest \
-  --platform managed \
-  --region asia-south1 \
-  --port 8080 \
-  --allow-unauthenticated \
-  --set-env-vars FRONTEND_ORIGIN=https://your-ayugrid-frontend.example.com \
-  --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:latest
-```
-
-Set `VITE_API_BASE_URL` in the frontend build environment to the deployed Cloud Run service URL.
-
-## Verification Checklist
-
-1. **Normal Demand & Forecast Tracking (`DCC` / `SRR`)**:
-   - Baseline `T+0d` (`2026-11-27`) renders 15 facilities (`WH-01`, `DH-01`, `CHC-01..03`, `PHC-01..10`) and 12 essential medicines across `Raichur, Karnataka`, `Ganjam, Odisha`, and `Sitapur, Uttar Pradesh`.
-   - Advancing `+1 Day` updates FEFO consumption, decrements shelf-life countdowns, and computes realized `MAE` and `MAPE %` in `Stockout & Risk Radar` (`SRR`).
-2. **Outbreak Surge Stress-Testing (`OSP`)**:
-   - Scenario presets (`Baseline Demand`, `Dengue Surge`, `Malaria Surge`, `Seasonal Monsoon Surge`), multiplier slider (`1.0x`–`3.5x`), and facility multi-select recalculate 14-day surge demand and risk tier shifts live.
-3. **Insufficient District Inventory (`DCC` / `ROP`)**:
-   - At least 1–2 outbreak-critical medicines per district exhibit genuine district-wide surge deficits, and `ROP` reports exact remaining unmet units with constraint reasons.
-4. **Strict Expired Batch Exclusion (`BEL` / `ROP`)**:
-   - Expired batches (`expiryDate <= simDate`) show `0` usable units allocated in `Batch & Expiry Ledger`, `Facility Inventory`, and `ROP` optimization totals.
-5. **Donor Minimum Reserve Protection (`CCR` / `ROP`)**:
-   - Optimizer enforces protected reserve floors (`WH-01`: `15d`, `DH-01`: `10d`, `CHC`: `7d`, `PHC`: `5d`) and cold-chain/road eligibility (`PHC-08`, `PHC-10` non-cold-chain; `PHC-09` road-restricted).
-6. **Stock Conservation & Duplicate Approval/Receipt Prevention (`ROP` / `DFA`)**:
-   - `Pending -> Approved` reserves donor stock without changing total physical units (`Δ = 0`).
-   - `Approved -> Dispatched -> Received` releases donor physical/reserved stock and credits destination stock (`source: 'AyuGrid Transfer'`) with exact conservation (`Δ = 0`).
-   - Duplicate approval or duplicate receipt actions are blocked and recorded as `DUPLICATE_BLOCKED` in the immutable Audit Log inside `Data Feeds & Audit` (`DFA`).
+1. Push this repository to GitHub (`ayugrid-web`).
+2. In Render Dashboard, create a **New Web Service** (or **New Blueprint**) connected to your GitHub repository.
+3. Render automatically builds `frontend/dist` and runs FastAPI + OR-Tools on `$PORT` (`healthCheckPath: /health`).
+4. Optionally configure `HF_API_TOKEN` / `GEMINI_API_KEY` environment variables in Render Dashboard; deterministic catalog fallbacks run cleanly when keys are omitted.
