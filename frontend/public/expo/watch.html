@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AyuGrid • Screening room</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1420px;background:#f7f6ed;color:#063e33;font:17px/1.5 system-ui,sans-serif}nav,header{display:flex;gap:20px;flex-wrap:wrap;align-items:center}header{justify-content:space-between;border-bottom:1px solid #bbcfc4;padding-bottom:18px}a{color:#02644d;text-underline-offset:4px}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;line-height:1.12;margin:32px 0 14px}button{border:1px solid #acc4b8;padding:12px 16px;background:transparent;border-radius:8px;font:inherit;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#063e33;color:white}main{display:grid;grid-template-columns:2.4fr 1fr;gap:26px;margin-top:24px}video{width:100%;border-radius:10px;background:#073e35}aside button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid #bbd1c3;border-radius:0;padding:10px 2px}aside button:hover{background:#ffe98d}b{letter-spacing:.06em}p{max-width:900px}time{color:#007654;font-weight:bold;margin-right:12px}@media(max-width:800px){main{grid-template-columns:1fr}nav{gap:6px}body{padding:20px}}
+</style>
+<header><b>AYUGRID &nbsp; / &nbsp; SVIT</b><nav><a href="/">Live demo</a><a href="https://github.com/SATYAM3535/ayugrid-web">GitHub</a></nav></header>
+<h1>Follow the medicine</h1>
+<p>These examples use synthetic stock records. The two-clinic experiment and the Raichur software walkthrough use different datasets.</p>
+<nav id="tabs"></nav><main><section><video controls playsinline preload="metadata" id="player"></video><p id="description"></p><a id="direct">Open video file</a></section><aside id="chapters"></aside></main>
+<script>
+const films=[
+['meera','Meera’s story · 2:00','A fictional patient visits an empty pharmacy. Two stores can cover both clinics if the district protects the one route Clinic B can use.',[[0,'At the counter'],[18,'Two requests'],[30,'Nearest store first'],[46,'Plan both together'],[60,'Approval and dispatch'],[90,'Count the packs'],[104,'Meera returns']]],
+['solver','Solver test · 1:00','These are saved Python results. Changing the request order removes the advantage. The expiry-at-arrival test comes from the local example branch.',[[0,'Clinic A asks first'],[10,'Reverse the order'],[20,'Keep 15 units'],[30,'Delay the vehicle'],[40,'Check expiry at arrival'],[50,'Inspect the results']]],
+['walkthrough','Software tour · 6:32','Recorded on a local test database. The route is simulated. This earlier build shows OCR errors. The newer parser leaves long register drafts blank for review. MedGemma was offline.',[[0,'Review the 63-unit proposal'],[14,'Inspect the route'],[42,'See why cold storage matters'],[70,'Read the stock ledger'],[84,'Scan a printed label'],[112,'Inspect three OCR failures'],[154,'Select a facility'],[168,'Check the catalogue match'],[196,'Review the save response'],[210,'Receipt, dispensing and indents'],[252,'District review'],[266,'Approve'],[294,'Dispatch'],[322,'Count received stock'],[350,'Audit the movement'],[364,'Discuss the pilot']]]]
+const $=id=>document.getElementById(id)
+function show(i){let [slug,label,desc,marks]=films[i],v=$('player');v.src=slug+'.mp4';$('direct').href=v.src;$('description').textContent=desc;$('chapters').replaceChildren();marks.forEach(([sec,name])=>{let b=document.createElement('button');b.innerHTML='<time>'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'</time>'+name;b.onclick=()=>{v.currentTime=sec;v.play()};$('chapters').appendChild(b)});[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))}
+films.forEach(([slug,label],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>{location.hash=slug;show(i)};$('tabs').appendChild(b)})
+show(Math.max(0,films.findIndex(f=>f[0]===location.hash.slice(1))))
+</script></html>
