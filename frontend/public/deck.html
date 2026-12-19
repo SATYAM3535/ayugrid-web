@@ -389,7 +389,30 @@
 
       .overview { position: fixed; inset: 0; z-index: 80; background: rgba(10,30,38,0.92); display: none; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
       .overview.open { display: flex; }
-      .ov-grid { max-width: 1120px; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      /* Status & Easy Math styles */
+      .status-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .status-pills span { font: 700 10.5px var(--mono); background: #F0FDFA; border: 1px solid #99F6E4; color: var(--navy); padding: 2px 8px; border-radius: 999px; }
+      .eq-head-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .eq-easy { font: 800 10px var(--sans); background: #FFF7ED; border: 1px solid #FDBA74; color: var(--rust); padding: 2px 8px; border-radius: 999px; }
+
+      /* Slide 12 Video Cinema */
+      .vid-grid { display: grid; grid-template-columns: 1.45fr 0.75fr; gap: 14px; align-items: stretch; }
+      .vid-stage { background: var(--navy); color: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 18px 36px rgba(13,59,73,0.24); }
+      .vid-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+      .vtab { background: rgba(255,255,255,0.1); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 6px 10px; font: 700 11.5px var(--sans); cursor: pointer; }
+      .vtab.active { background: #FDE68A; color: var(--navy); border-color: #FDE68A; }
+      .vid-stage video { width: 100%; height: 315px; background: #000; border-radius: 8px; border: 1px solid #1E5B6E; object-fit: contain; }
+      .vid-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: #CCFBF1; }
+      .vid-foot a { background: var(--rust); color: #fff; text-decoration: none; padding: 5px 10px; border-radius: 6px; font: 700 11px var(--sans); flex-shrink: 0; }
+      .vid-chapters-box { background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
+      .vc-head { font: 800 10.5px var(--mono); color: var(--rust); margin-bottom: 8px; }
+      .vc-list { flex: 1; overflow-y: auto; max-height: 310px; display: flex; flex-direction: column; gap: 4px; }
+      .vc-btn { display: flex; align-items: center; gap: 8px; text-align: left; background: #FAFDF7; border: 1px solid #E2E8F0; border-radius: 6px; padding: 6px 8px; font-size: 11.5px; color: var(--navy); cursor: pointer; font-weight: 600; }
+      .vc-btn:hover { background: #FFF7ED; border-color: var(--rust); }
+      .vc-btn time { font: 800 11px var(--mono); color: var(--teal); min-width: 36px; }
+      .vc-note { margin-top: 8px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 6px; }
+
+      .ov-grid { max-width: 1160px; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
       .ov-card { background: var(--cream); border: 2px solid transparent; border-radius: 10px; padding: 12px; text-align: left; cursor: pointer; }
       .ov-card.active { border-color: var(--rust); background: #FFF7ED; }
       .ov-card small { font: 800 10px var(--mono); color: var(--teal); }
@@ -402,12 +425,13 @@
       <button class="ctrl-btn ghost" id="btn-narr" type="button">Story Notes (N)</button>
       <button class="ctrl-btn ghost" id="btn-grid" type="button">Grid (G)</button>
       <button class="ctrl-btn ghost" id="btn-fs" type="button">Fullscreen (F)</button>
-      <a class="ctrl-btn" href="https://ayugrid-web.onrender.com/" target="_blank">Live Render App ↗</a>
+      <a class="ctrl-btn" href="https://ayugrid-web.onrender.com/expo/watch.html" target="_blank">Videos ↗</a>
+      <a class="ctrl-btn" href="https://ayugrid-web.onrender.com/" target="_blank">Live App ↗</a>
     </div>
 
     <main class="stage" id="stage">
       
-      <section class="slide active slide-cover" data-title="Title · AyuGrid Digital Twin" data-narration="Opening slide: Introducing AyuGrid, an institutional decision-support layer alongside India's e-Aushadhi and DVDMS systems, built by SVIT CSE AI & ML.">
+      <section class="slide active slide-cover" data-title="Title · AyuGrid" data-narration="Opening slide: Introducing AyuGrid — District Medicine Coordination & Healthcare Supply Chain Intelligence. Functional Research Prototype on synthetic data, proposed for government evaluation.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -425,9 +449,14 @@
     <div class="s1-left">
       <span class="kicker"><span class="kdot"></span> DECISION-SUPPORT OVER e-AUSHADHI / DVDMS</span>
       <h1 class="hero-h1">AyuGrid</h1>
-      <div class="hero-sub">District Medicine Supply Digital Twin &amp; Constraint-Aware Redistribution Layer</div>
+      <div class="hero-sub">District Medicine Coordination &amp; Healthcare Supply Chain Intelligence</div>
       <p class="hero-desc">
-        From the patient dispensing counter to the CMHO warehouse desk: verifiable batch reserves, OSRM road logistics, human-confirmed AI stock checks, and joint OR-Tools optimization — built to complement India&rsquo;s existing public health infrastructure.
+        From the dispensing counter to the district warehouse: verifiable batch reserves, OSRM road logistics, conservative client-side OCR, and joint OR-Tools optimization.
+        <span class="status-pills">
+          <span>Status: <b>Functional Research Prototype</b></span>
+          <span>Data: <b>Synthetic</b></span>
+          <span>Gov Integration: <b>Proposed</b></span>
+        </span>
       </p>
       <div class="team-grid">
         <div class="team-box">
@@ -442,7 +471,10 @@
           <div style="font-size:15px;margin-top:4px;"><b>Mrs. Deepika G S</b></div>
           <div>Department of CSE (AI &amp; ML)</div>
           <div>SVIT, Bengaluru</div>
-          <div style="margin-top:6px;"><a class="inline-live" href="https://ayugrid-web.onrender.com/" target="_blank">Live Render Cloud ↗</a></div>
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+            <a class="inline-live" href="https://ayugrid-web.onrender.com/" target="_blank">Live Prototype ↗</a>
+            <a class="inline-live" style="background:#B4532A;" href="https://ayugrid-web.onrender.com/expo/watch.html" target="_blank">3D Videos ↗</a>
+          </div>
         </div>
       </div>
     </div>
@@ -485,7 +517,7 @@
       </section>
     
 
-      <section class="slide" data-title="Outline · End-to-End Roadmap" data-narration="Our 10-part journey moves from real Indian dispensing counter cases and CAG audits to exact optimization math, interactive 3D proof, live deployed code, and a safe Stage A-to-C pilot path.">
+      <section class="slide" data-title="Outline · End-to-End Roadmap" data-narration="Our journey connects documented Indian dispensing-counter stories and CAG audits to easy-to-follow Eq (1)-(8) math, 3D worked simulations, Expo demo videos, and Stage A-to-C pilot plans.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -507,8 +539,8 @@
     <button type="button" class="out-card tilt-3d" data-jump="8"><span class="out-num">06</span><div><b>Interactive 3D Simulator (PHC A → PHC B)</b><small>Live animated cold-chain dispatch &amp; Eq (8) conservation check</small></div></button>
     <button type="button" class="out-card tilt-3d" data-jump="9"><span class="out-num">07</span><div><b>AI Assistive Layer (Gemini OCR &amp; MedGemma)</b><small>Null-on-smudge extraction &amp; mandatory pharmacist confirmation</small></div></button>
     <button type="button" class="out-card tilt-3d" data-jump="10"><span class="out-num">08</span><div><b>Results: Synthetic Trial &amp; Live Raichur Solve</b><small>14→7→0 unmet demand benchmark + 651-unit live OR-Tools run</small></div></button>
-    <button type="button" class="out-card tilt-3d" data-jump="11"><span class="out-num">09</span><div><b>Full-Stack Architecture &amp; Gov Alignment</b><small>Interactive 3D tech stack + MoHFW / State RMSC / CMHO / DDC</small></div></button>
-    <button type="button" class="out-card tilt-3d" data-jump="13"><span class="out-num">10</span><div><b>Economics, Stage A→C Pilot &amp; Future Scope</b><small>ABDM HPR SSO, IoT cold-chain loggers &amp; PostgreSQL scaling</small></div></button>
+    <button type="button" class="out-card tilt-3d" data-jump="12"><span class="out-num">09</span><div><b>Full-Stack Architecture &amp; 3D Videos</b><small>WebGL 3D Route, Scrypt Sessions, Meera/Solver/Walkthrough</small></div></button>
+    <button type="button" class="out-card tilt-3d" data-jump="14"><span class="out-num">10</span><div><b>Economics, Stage A→C Pilot &amp; Future Scope</b><small>ABDM HPR SSO, IoT cold-chain loggers &amp; PostgreSQL scaling</small></div></button>
   </div>
   <div class="bottom-banner">Governance invariant: AyuGrid proposes constrained transfers for officer approval; it never replaces DVDMS/e-Aushadhi or issues stock autonomously.</div>
 
@@ -543,7 +575,7 @@
       </section>
     
 
-      <section class="slide" data-title="Story · Patient Accounts Across States" data-narration="Meet Poonam Devi, Jaychand, Suman, and families in GB Nagar — plus Bihar expiry complaints, 127,223 stalled vials in Janakpuri cold storage, and why Sidhi reminds us logistics supports rather than replaces clinicians.">
+      <section class="slide" data-title="Story · Patient Accounts Across States" data-narration="Real patient stories (Poonam Devi, Jaychand, Suman, GB Nagar TB families) plus Paliganj/Bargarh expiry inquiries, Janakpuri 127,223 anti-rabies vials in cold storage, and the Sidhi clinical boundary.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -601,7 +633,7 @@
       </section>
     
 
-      <section class="slide" data-title="Literature Survey &amp; Public Audits" data-narration="Empirical foundation: CAG Kerala documented 62,826 stockout events; Namasivayam et al. showed UP warehouses improved 34% to 88% yet PHC last-mile gaps remain; Vanvuchelen proved joint cluster transfers win.">
+      <section class="slide" data-title="Literature Survey &amp; Public Audits" data-narration="Empirical proof: CAG Kerala documented 62,826 stockout instances; Namasivayam et al. documented UP warehouse improvements from 34% to 88%; Vanvuchelen proved cluster-based joint allocation wins.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -650,7 +682,7 @@
       </section>
     
 
-      <section class="slide" data-title="Problem Statement · Vertical vs Horizontal" data-narration="A shortage and an idle surplus often sit in the same district. Without altering State RMSC's vertical hierarchy, AyuGrid checks whether a peer buffer transfer can arrive faster and safely.">
+      <section class="slide" data-title="Problem Statement · Vertical vs Horizontal" data-narration="Vertical state supply chains handle routine replenishment; AyuGrid adds a horizontal peer coordination check so surplus stock can rescue a nearby PHC without ever endangering the donor.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -715,7 +747,7 @@
       </section>
     
 
-      <section class="slide" data-title="8-Stage Accountability Workflow" data-narration="Click through the 8 mandatory steps from physical Capture and Human Validation to Route Feasibility, Officer Authorization, and Loop Closure — ensuring zero blind writes.">
+      <section class="slide" data-title="8-Stage Accountability Workflow" data-narration="Click any of the 8 cubes to trace Capture -> Validate -> Reconcile -> Forecast -> Match -> Route -> Authorize -> Close Loop.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -764,7 +796,7 @@
       </section>
     
 
-      <section class="slide" data-title="Mathematical Decision Model (Eq 1–8)" data-narration="Formal guarantees: Eq (1-2) shield donor buffer B_i; Eq (3) enforces arrival before need and expiry; Eq (4-7) run OR-Tools two-stage MILP under carrier and cold-room bounds; Eq (8) balances total stock.">
+      <section class="slide" data-title="Mathematical Decision Model (Eq 1–8)" data-narration="All 8 equations explained simply: Eq 1-2 protect donor reserve, Eq 3 checks arrival before need and expiry, Eq 4-7 run OR-Tools global optimization, and Eq 8 enforces zero missing units.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -774,32 +806,32 @@
           <div class="tpl-body">
             
   <div class="sec-lead">
-    <h2>Formal optimization &amp; conservation equations guaranteeing zero unsafe or unverified transfers</h2>
-    <p>Every candidate transfer passes deterministic feasibility rules (Section 4 of manuscript) before entering the OR-Tools solver.</p>
+    <h2>Formal optimization &amp; conservation equations — plus plain-English intuition</h2>
+    <p>Every candidate transfer passes deterministic safety gates (Section 4 of manuscript) before OR-Tools optimizes.</p>
   </div>
   <div class="math-grid">
     <div class="eq-card tilt-3d">
-      <span class="eq-badge">EQ (1) &amp; EQ (2) · DONOR SAFETY</span>
+      <div class="eq-head-row"><span class="eq-badge">EQ (1) &amp; EQ (2) · DONOR SAFETY</span><span class="eq-easy">Easy Rule: Apna 7-din ka buffer pehle bachao!</span></div>
       <div class="eq-formula">F<sub>ib</sub> = I<sub>ib</sub> &minus; P<sub>ib</sub> &minus; K<sub>ib</sub> &nbsp;|&nbsp; B<sub>i</sub> = &lceil;max(B<sub>i</sub><sup>min</sup>, D&#770;<sub>i</sub>(H<sub>i</sub>) + s<sub>i</sub>)&rceil;</div>
-      <p><b>Free stock</b> subtracts reserved (<i>P</i>) and quarantined/expired holds (<i>K</i>). <b>Protected reserve <i>B<sub>i</sub></i></b> guarantees donor survival over protection horizon <i>H<sub>i</sub></i>; shorter-dated batches outside <i>L<sub>i</sub></i> can still be rescued safely.</p>
+      <p><b>Free stock <i>F</i></b> = Shelf stock minus already booked (<i>P</i>) and held/expired (<i>K</i>). <b>Buffer <i>B<sub>i</sub></i></b> freezes donor&rsquo;s own <i>H<sub>i</sub></i>-day supply before offering surplus.</p>
     </div>
 
     <div class="eq-card tilt-3d">
-      <span class="eq-badge">EQ (3) · TIME &amp; EXPIRY WINDOW</span>
+      <div class="eq-head-row"><span class="eq-badge">EQ (3) · TIME &amp; EXPIRY WINDOW</span><span class="eq-easy">Easy Rule: Expiry &amp; zaroorat se pehle pahuncho!</span></div>
       <div class="eq-formula">a<sub>ij</sub> = p<sub>ij</sub> + &ell;<sub>ij</sub> , &nbsp; a<sub>ij</sub> &le; t<sub>jd</sub> &lt; e<sub>jb</sub></div>
-      <p>Arrival time <i>a<sub>ij</sub></i> (dispatch release + OSRM road travel &amp; handover) must beat recipient need day <i>t<sub>jd</sub></i> and expiry boundary <i>e<sub>jb</sub></i>.</p>
+      <p>Dispatch + OSRM travel time (<i>a<sub>ij</sub></i>) must arrive <b>before</b> the recipient&rsquo;s need day (<i>t<sub>jd</sub></i>) and strictly before batch expiry (<i>e<sub>jb</sub></i>).</p>
     </div>
 
     <div class="eq-card tilt-3d">
-      <span class="eq-badge">EQ (4)–(7) · TWO-STAGE JOINT MILP</span>
+      <div class="eq-head-row"><span class="eq-badge">EQ (4)–(7) · TWO-STAGE JOINT MILP</span><span class="eq-easy">Easy Rule: Kam-se-kam gap, kam-se-kam doori!</span></div>
       <div class="eq-formula">min &Sigma; w<sub>jd</sub>u<sub>jd</sub> &nbsp;&rarr;&nbsp; min &Sigma; c<sub>ij</sub>x<sub>ijb</sub> &nbsp; s.t. &Sigma; v<sub>m</sub>x &le; C<sub>g</sub> , &Sigma; v<sub>m</sub>y &le; H<sub>jk</sub></div>
-      <p>Stage 1 minimizes weighted unmet demand (breaking ties toward expiry-at-risk stock). Stage 2 minimizes unit-km cost inside batch, donor pool, carrier (<i>C<sub>g</sub></i>), and cold-room (<i>H<sub>jk</sub></i>) capacity.</p>
+      <p>OR-Tools CBC first minimizes district unmet demand (rescuing near-expiry packs first), then minimizes unit-km cost inside van (<i>C<sub>g</sub></i>) &amp; cold-room (<i>H<sub>jk</sub></i>) limits.</p>
     </div>
 
     <div class="eq-card tilt-3d">
-      <span class="eq-badge">EQ (8) · CONSERVATION LEDGER</span>
+      <div class="eq-head-row"><span class="eq-badge">EQ (8) · CONSERVATION LEDGER</span><span class="eq-easy">Easy Rule: 100 bheji = 100 hisaab, zero gaayab!</span></div>
       <div class="eq-formula">Q<sub>m</sub>(t+1) = Q<sub>m</sub>(t) + R<sub>m</sub>(t) &minus; D<sub>m</sub>(t) &minus; W<sub>m</sub>(t) + A<sub>m</sub>(t)</div>
-      <p>Approval locks donor reserve atomically; Dispatch shifts to In-Transit; Receipt credits only physical arrival while flagging discrepancies and blocking duplicate <code>event_id</code> submissions.</p>
+      <p>Approve locks donor stock atomically &rarr; Dispatch marks In-Transit &rarr; Receipt credits actual received count, blocking duplicate <code>event_id</code> submissions.</p>
     </div>
   </div>
   <div class="holds-strip">
@@ -815,7 +847,7 @@
       </section>
     
 
-      <section class="slide" data-title="Interactive 3D Benchmark · PHC A to B" data-narration="Click Next Checkpoint to step through our paper's worked example: 85 free units at PHC A, 20 units moved across Days 1-2 with Day-3 short stock prioritized first, keeping 65 above reserve 60 and conserving all 100 units.">
+      <section class="slide" data-title="Interactive 3D Benchmark · PHC A to B" data-narration="Click Next Checkpoint to animate our Section 5 worked example: 85 free units at PHC A, 20 moved across Days 1-2 with Day-3 short stock rescued first, donor keeps 65 >= 60 buffer, total stays 100.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -866,7 +898,7 @@
       </section>
     
 
-      <section class="slide" data-title="Gemini Vision OCR &amp; MedGemma Guardrails" data-narration="AI speeds register transcription and NLEM drug normalization, but sets illegible cells to null and requires mandatory human pharmacist confirmation before updating balances.">
+      <section class="slide" data-title="Tesseract.js OCR &amp; MedGemma Guardrails" data-narration="On-device browser Tesseract.js holds ambiguous tables blank for review; only reviewed text goes to MedGemma/catalogue check, and scrypt staff auth gates all balance updates.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -876,28 +908,28 @@
           <div class="tpl-body">
             
   <div class="sec-lead">
-    <h2>AI assists overloaded facility clerks — with zero unsupervised writes to public stock balances</h2>
-    <p>Gemini Vision transcription and MedGemma EDL mapping sit strictly behind human pharmacist review gates.</p>
+    <h2>On-device Tesseract.js OCR &amp; MedGemma EDL mapping — conservative by design</h2>
+    <p>Ambiguous multi-row tables stay blank for manual review; only pharmacist-confirmed text enters verified stock ledgers.</p>
   </div>
   <div class="ai-grid">
     <div class="ai-card tilt-3d">
-      <span class="ai-pill">OCR DIGITIZATION · GEMINI VISION</span>
-      <h3>1. Register Photo &rarr; Structured Draft</h3>
+      <span class="ai-pill">ON-DEVICE OCR · TESSERACT.JS + PARSER</span>
+      <h3>1. Label Scan in Browser</h3>
       <ul>
-        <li>Extracts facility, drug name, batch, expiry &amp; closing balance</li>
-        <li><b>Uncertain / smudged cell &rarr; returns <code>null</code></b> (never fabricates digits)</li>
-        <li>Isolates untrusted margin notes against prompt-injection</li>
-        <li>Evaluated on benchmark against manually verified ledgers</li>
+        <li>Runs English <code>Tesseract.js</code> locally — images stay in browser</li>
+        <li>Clean single labels extract drug, batch, expiry &amp; balance</li>
+        <li><b>Conservative table hold:</b> noisy/multi-row scans return blank draft</li>
+        <li>Reviewed text only sent to <code>Check medicine</code> endpoint</li>
       </ul>
     </div>
 
     <div class="ai-card tilt-3d">
-      <span class="ai-pill">EDL MAPPING · MEDGEMMA 4B-IT + FALLBACK</span>
+      <span class="ai-pill">EDL MAPPING · MEDGEMMA 4B-IT + CATALOGUE</span>
       <h3>2. Shorthand &rarr; NLEM Standard Code</h3>
       <ul>
         <li>Normalizes clinical shorthand (e.g., <i>"Inj Oxy 10IU" &rarr; EDL-004</i>)</li>
-        <li>Flags <code>2–8°C Cold-Chain (ILR)</code> vs. <code>Ambient (&lt;25°C)</code> suitability</li>
-        <li>Falls back deterministically to curated NLEM catalog if HF API times out</li>
+        <li>Flags <code>2–8°C Cold-Chain (ILR)</code> vs. <code>Ambient (&lt;25°C)</code></li>
+        <li>Deterministic NLEM catalogue fallback logs when HF is offline</li>
         <li><code>requires_human_confirmation = true</code> enforced at API layer</li>
       </ul>
     </div>
@@ -905,11 +937,11 @@
     <div class="ai-guard-box tilt-3d">
       <div class="guard-icon">🛡️</div>
       <h3>Hard Governance Rules</h3>
-      <p>Zero PII enters AyuGrid. Unconfirmed drafts never mutate <code>BatchLedger</code>. Physical count overrides expected closing stock (<code>Q_m</code>).</p>
+      <p>Scrypt staff sessions (<code>access.py</code>) protect every write endpoint. Unconfirmed drafts never mutate <code>BatchLedger</code>; zero patient PII enters.</p>
       <div class="guard-badges">
         <span>No Autonomous Dispatch</span>
-        <span>Explicit QC: RELEASED Only</span>
-        <span>Zero Patient Names / Aadhar</span>
+        <span>Server Scrypt Auth</span>
+        <span>Images Stay in Browser</span>
       </div>
     </div>
   </div>
@@ -923,7 +955,7 @@
       </section>
     
 
-      <section class="slide" data-title="Results · Paper Trial vs Live Raichur" data-narration="In the paper benchmark, unmet demand drops 14 -> 7 -> 0 in 0.00557s. In our live Raichur system, OR-Tools allocates 651 units across 7 safe routes while holding unsafe cold-chain Oxytocin for ambient PHC-02.">
+      <section class="slide" data-title="Results · Paper Trial vs Live Raichur" data-narration="Manuscript Seed-1 drops unmet demand 14 -> 7 -> 0 in 5.57ms. Live Raichur OR-Tools routes 651 units safely across 7 routes while blocking unsafe cold-chain Oxytocin to ambient PHC-02.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -972,46 +1004,37 @@
       </section>
     
 
-      <section class="slide" data-title="Live Full-Stack e-Aushadhi / DVDMS Stack" data-narration="Explore the 4 live layers running today on Render: React/Leaflet 5-desk UI, FastAPI SSE/sync endpoints, OR-Tools CBC + OSRM solver, and SQLite WAL / PostgreSQL audit ledger.">
+      <section class="slide" data-title="Expo Videos (Meera, Solver, Walkthrough)" data-narration="Watch our 3 recorded Expo videos directly inside the deck: Meera's 3D Concept Animation (2:00), Solver Order vs Joint Experiment (1:00), and Full Software Walkthrough (6:32).">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
-            <div class="tpl-header-title">PROPOSED LIVE SYSTEM ARCHITECTURE</div>
+            <div class="tpl-header-title">3D VIDEO DEMO &amp; WALKTHROUGH</div>
             <img class="tpl-logo-right" data-asset="naac" alt="NAAC A Grade Logo" />
           </div>
           <div class="tpl-body">
             
   <div class="sec-lead">
-    <h2>Live Full-Stack Web Prototype — Built to C-DAC DVDMS / e-Aushadhi Operational Standards</h2>
-    <p>Click any 3D layer of the running stack (deployed live on Render) to inspect exact implementation modules and endpoints.</p>
+    <h2>Live Screening Room — 3D Concept Animation, Solver Experiment &amp; Full Software Tour</h2>
+    <p>Play directly below with clickable chapter timestamps, or open the dedicated Screening Room on Render.</p>
   </div>
-  <div class="arch-3d-grid">
-    <div class="arch-plates" id="arch-plates">
-      <button type="button" class="aplate selected" data-layer="0">
-        <div><b>Layer 1 · React 18 + TypeScript + Leaflet GIS Frontend</b><small>5 Sections: Facility (5 DVDMS Desks) · CMO · Transportation · Audit · Gov (12 Languages)</small></div>
-        <code>sections/*.tsx</code>
-      </button>
-      <button type="button" class="aplate" data-layer="1">
-        <div><b>Layer 2 · FastAPI + SSE / Sequence Sync API</b><small>Role-gated endpoints, Supplier PO, DDC FEFO Counter, Online Indents, Gate Pass Challan</small></div>
-        <code>backend/app/api/*</code>
-      </button>
-      <button type="button" class="aplate" data-layer="2">
-        <div><b>Layer 3 · OR-Tools CBC Optimizer, Eligibility &amp; OSRM</b><small>Two-stage solver, Eq (1)–(8) checks, OSRM routing + Haversine offline fallback</small></div>
-        <code>services/redistribution_solver.py</code>
-      </button>
-      <button type="button" class="aplate" data-layer="3">
-        <div><b>Layer 4 · SQLAlchemy + SQLite WAL / PostgreSQL Ledger</b><small>28 States, 8 UTs, 192 districts, NLEM EDL master, append-only AuditLedger &amp; Docker</small></div>
-        <code>backend/app/models/*</code>
-      </button>
+  <div class="vid-grid">
+    <div class="vid-stage tilt-3d">
+      <div class="vid-tabs" id="vid-tabs">
+        <button type="button" class="vtab active" data-vid="meera">🎬 3D Concept (Meera · 2:00)</button>
+        <button type="button" class="vtab" data-vid="solver">🧮 Solver Experiment (1:00)</button>
+        <button type="button" class="vtab" data-vid="walkthrough">💻 Software Tour (6:32)</button>
+      </div>
+      <video id="expo-player" controls playsinline preload="metadata" src="https://ayugrid-web.onrender.com/expo/meera.mp4"></video>
+      <div class="vid-foot">
+        <span id="vid-desc">Meera&rsquo;s story: Why nearest-store-first fails two clinics, and joint planning protects Clinic B.</span>
+        <a id="vid-direct" href="https://ayugrid-web.onrender.com/expo/watch.html" target="_blank">Open Screening Room ↗</a>
+      </div>
     </div>
 
-    <div class="arch-panel tilt-3d">
-      <small id="arch-pkicker">SELECTED MODULE · LAYER 1 OF 4</small>
-      <h3 id="arch-ptitle">5-Section DVDMS Government Workbench</h3>
-      <p id="arch-pdesc">Clean light-mode high-contrast ledger tables replacing mock fallbacks with real database records. Supports 12 Indian languages, printable Dispatch Challans (CHLN-...), and instant LIVE SSE updates.</p>
-      <div class="arch-chips" id="arch-pchips">
-        <span>Stock Ledger &amp; QC</span><span>Supplier PO Receipt</span><span>DDC FEFO Counter</span><span>Indents &amp; Issue</span>
-      </div>
+    <div class="vid-chapters-box">
+      <div class="vc-head">JUMP TO CHAPTER IN VIDEO</div>
+      <div class="vc-list" id="vc-list"></div>
+      <div class="vc-note">All 3 MP4 videos &amp; chapters hosted cleanly at <code>/expo/watch.html</code> (synthetic test data).</div>
     </div>
   </div>
 
@@ -1024,7 +1047,59 @@
       </section>
     
 
-      <section class="slide" data-title="MoHFW, State RMSC, CMHO &amp; PHC Tiers" data-narration="Designed around India's 4-tier public health structure across all 28 States and 8 UTs — honoring NLEM codes, DVDMS CSV schemas, role-based CMHO approval, and 12-language field usability.">
+      <section class="slide" data-title="Live Prototype Stack (Render Web App)" data-narration="Explore all 4 live layers running today: WebGL RouteModel.ts 3D vehicle animation, client-side Tesseract.js OCR, salted scrypt auth (access.py), OR-Tools CBC solver, and SQLite WAL ledger.">
+        <div class="tpl-frame">
+          <div class="tpl-header">
+            <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
+            <div class="tpl-header-title">LIVE SYSTEM ARCHITECTURE</div>
+            <img class="tpl-logo-right" data-asset="naac" alt="NAAC A Grade Logo" />
+          </div>
+          <div class="tpl-body">
+            
+  <div class="sec-lead">
+    <h2>Live Full-Stack Web Prototype — WebGL 3D Route Playback &amp; Scrypt Staff Governance</h2>
+    <p>Click any 3D layer of the running stack (deployed live on Render) to inspect updated modules in commit <code>66c483d</code>.</p>
+  </div>
+  <div class="arch-3d-grid">
+    <div class="arch-plates" id="arch-plates">
+      <button type="button" class="aplate selected" data-layer="0">
+        <div><b>Layer 1 · React 18 + WebGL 3D Route + Leaflet</b><small>DistrictStory · RouteModel.ts (3D road playback) · PhotoReader.tsx (Tesseract.js)</small></div>
+        <code>sections/*.tsx</code>
+      </button>
+      <button type="button" class="aplate" data-layer="1">
+        <div><b>Layer 2 · FastAPI + Salted Scrypt Auth (access.py)</b><small>Server-enforced demo sessions, Visitor vs Staff roles, CSV/XLSX, SSE sync</small></div>
+        <code>backend/app/access.py</code>
+      </button>
+      <button type="button" class="aplate" data-layer="2">
+        <div><b>Layer 3 · OR-Tools CBC Optimizer, Rules &amp; OSRM</b><small>Eq (1)–(8) gates, Raichur geometry fallback, OSRM routing &amp; hold reasons</small></div>
+        <code>services/redistribution_solver.py</code>
+      </button>
+      <button type="button" class="aplate" data-layer="3">
+        <div><b>Layer 4 · SQLite WAL Ledger + Expo Video Suite</b><small>28 States, 8 UTs, 192 districts, AuditLedger, Docker &amp; /expo/*.mp4</small></div>
+        <code>Dockerfile / render.yaml</code>
+      </button>
+    </div>
+
+    <div class="arch-panel tilt-3d">
+      <small id="arch-pkicker">SELECTED MODULE · LAYER 1 OF 4</small>
+      <h3 id="arch-ptitle">WebGL 3D Road Scene &amp; On-Device OCR</h3>
+      <p id="arch-pdesc">Explore route opens RouteModel.ts 3D animated vehicle playback along OSRM / OpenStreetMap road geometry (held routes block animation). Client-side Tesseract.js scans labels in-browser without uploading raw images.</p>
+      <div class="arch-chips" id="arch-pchips">
+        <span>DistrictStory.tsx</span><span>RouteModel.ts</span><span>PhotoReader.tsx</span><span>JourneyMap.tsx</span>
+      </div>
+    </div>
+  </div>
+
+          </div>
+          <div class="tpl-footer">
+            <span>DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING — ARTIFICIAL INTELLIGENCE &amp; MACHINE LEARNING</span>
+            <span class="tpl-num">13</span>
+          </div>
+        </div>
+      </section>
+    
+
+      <section class="slide" data-title="MoHFW, State RMSC, CMHO &amp; PHC Tiers" data-narration="Designed for all 4 public health tiers across 28 States + 8 UTs — government integration is proposed and structured around NLEM EDL codes, DVDMS CSV schemas, and role-gated CMHO approval.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -1059,13 +1134,13 @@
           </div>
           <div class="tpl-footer">
             <span>DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING — ARTIFICIAL INTELLIGENCE &amp; MACHINE LEARNING</span>
-            <span class="tpl-num">13</span>
+            <span class="tpl-num">14</span>
           </div>
         </div>
       </section>
     
 
-      <section class="slide" data-title="Economics, Stage A→C Pilot &amp; Scope" data-narration="Built on zero-license open software with a strict pre-specified validation ladder: retrospective audit, 20-30 facility shadow pilot, authorized feasibility, and future ABDM HPR SSO &amp; cold-chain IoT loggers.">
+      <section class="slide" data-title="Economics, Stage A→C Pilot &amp; Scope" data-narration="Open-source software entry cost is Rs 0, evaluated via Stage A retrospective audit -> Stage B 20-30 facility shadow pilot -> Stage C feasibility trial before ABDM HPR &amp; IoT cold-chain scaling.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -1110,13 +1185,13 @@
           </div>
           <div class="tpl-footer">
             <span>DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING — ARTIFICIAL INTELLIGENCE &amp; MACHINE LEARNING</span>
-            <span class="tpl-num">14</span>
+            <span class="tpl-num">15</span>
           </div>
         </div>
       </section>
     
 
-      <section class="slide" data-title="Academic &amp; Documentary References" data-narration="Complete peer-reviewed research, Comptroller &amp; Auditor General reports, NHM Common Review Missions, C-DAC DVDMS docs, and open technical standards cited in our dossier.">
+      <section class="slide" data-title="Academic &amp; Documentary References" data-narration="Published peer-reviewed literature, CAG performance audits, NHM CRMs, C-DAC DVDMS documentation, Google OR-Tools / MedGemma / OSRM standards, and documentary reporting.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -1143,13 +1218,13 @@
           </div>
           <div class="tpl-footer">
             <span>DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING — ARTIFICIAL INTELLIGENCE &amp; MACHINE LEARNING</span>
-            <span class="tpl-num">15</span>
+            <span class="tpl-num">16</span>
           </div>
         </div>
       </section>
     
 
-      <section class="slide" data-title="Thank You · Live Links &amp; Credits" data-narration="Thank you. Explore the deployed Render application and GitHub repository directly using the interactive cards.">
+      <section class="slide" data-title="Thank You · Live Links &amp; Downloads" data-narration="Thank you. Launch the live Render prototype, open the Video Screening Room, explore GitHub, or download the final editable PPTX directly.">
         <div class="tpl-frame">
           <div class="tpl-header">
             <img class="tpl-logo-left" data-asset="svit" alt="SVIT Logo" />
@@ -1160,22 +1235,32 @@
             
   <div class="close-grid-16">
     <div class="close-left">
-      <span class="kicker"><span class="kicker-dot"></span> LIVE DEPLOYMENT &amp; OPEN SOURCE</span>
+      <span class="kicker"><span class="kicker-dot"></span> FUNCTIONAL RESEARCH PROTOTYPE · SYNTHETIC DATA</span>
       <h2 class="thank-h1">THANK YOU</h2>
       <div class="thank-tag">Better Coordination · Safer Transfers · Resilient Public Healthcare</div>
-      <p style="color:#475569;font-size:14.5px;line-height:1.55;margin:10px 0 18px;">
-        Inspect the live Dockerized platform on Render, test the Raichur OR-Tools optimizer, explore all 28 States + 8 UTs, or review the complete repository on GitHub.
+      <p style="color:#475569;font-size:13.8px;line-height:1.5;margin:8px 0 14px;">
+        Inspect the live Render console, stream the 3D Concept &amp; Software Walkthrough videos, review GitHub source, or download the final presentation decks directly below.
       </p>
       <div class="close-links">
         <a class="clink" href="https://ayugrid-web.onrender.com/" target="_blank">
-          <small>LIVE CLOUD DEPLOYMENT (RENDER)</small>
-          <b>Launch AyuGrid Web Console &rarr;</b>
+          <small>LIVE PROTOTYPE (RENDER)</small>
+          <b>Launch AyuGrid Console &rarr;</b>
           <span>https://ayugrid-web.onrender.com/</span>
         </a>
+        <a class="clink" href="https://ayugrid-web.onrender.com/expo/watch.html" target="_blank">
+          <small>3D ANIMATION &amp; DEMO VIDEOS</small>
+          <b>Open Video Library &rarr;</b>
+          <span>meera.mp4 · solver.mp4 · walkthrough.mp4</span>
+        </a>
         <a class="clink" href="https://github.com/SATYAM3535/ayugrid-web" target="_blank">
-          <small>OPEN SOURCE GITHUB REPO</small>
+          <small>GITHUB REPOSITORY</small>
           <b>SATYAM3535/ayugrid-web &rarr;</b>
           <span>https://github.com/SATYAM3535/ayugrid-web</span>
+        </a>
+        <a class="clink" style="border-color:#B4532A;background:#FFF7ED;" href="/AyuGrid_Govt_3D_Final_Expo.pptx" download="AyuGrid_Govt_3D_Final_Expo.pptx">
+          <small>DOWNLOAD DECK (PPTX &amp; HTML)</small>
+          <b>Download Final PPTX &rarr;</b>
+          <span>Editable 17-slide 3D SVIT PPTX</span>
         </a>
       </div>
     </div>
@@ -1189,11 +1274,11 @@
       <div class="cc-sub">Approved by AICTE, New Delhi · Affiliated to VTU, Belagavi · NAAC &ldquo;A&rdquo; Grade</div>
       <div class="cc-sep"></div>
       <div class="cc-meta">
-        <b>Project:</b> AyuGrid — District Medicine Supply Digital Twin<br />
+        <b>Project:</b> AyuGrid — District Medicine Coordination<br />
         <b>Team:</b> Satyam Singh (1VA24CI090) · Nitish Badghal (1VA24CI064)<br />
         Shreedhar S J (1VA24CI097) · Vaishak D R (1VA24CI115)<br />
         <b>Supervisor:</b> Mrs. Deepika G S · Dept. of CSE (AI &amp; ML)<br />
-        <small style="color:#64B5AD;">Prepared for Academic Expo &amp; Government of India Evaluation</small>
+        <small style="color:#FDE68A;">Status: Functional Research Prototype · Data: Synthetic · Gov Integration: Proposed</small>
       </div>
     </div>
   </div>
@@ -1201,7 +1286,7 @@
           </div>
           <div class="tpl-footer">
             <span>DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING — ARTIFICIAL INTELLIGENCE &amp; MACHINE LEARNING</span>
-            <span class="tpl-num">16</span>
+            <span class="tpl-num">17</span>
           </div>
         </div>
       </section>
@@ -1216,7 +1301,7 @@
     <nav class="dock" aria-label="Slide Navigation">
       <button id="prev-btn" type="button">&larr; Prev</button>
       <div class="dots" id="dots"></div>
-      <span class="counter" id="counter">1 / 16</span>
+      <span class="counter" id="counter">1 / 17</span>
       <button id="next-btn" type="button">Next &rarr;</button>
     </nav>
 
@@ -1264,6 +1349,8 @@
           document.getElementById("prev-btn").disabled = idx === 0;
           document.getElementById("next-btn").disabled = idx === slides.length - 1;
           narrText.textContent = slides[idx].dataset.narration || "";
+          const vidEl = document.getElementById("expo-player");
+          if (vidEl && idx !== 11 && !vidEl.paused) vidEl.pause();
         }
 
         document.querySelectorAll("[data-jump]").forEach((btn) => {
@@ -1342,11 +1429,57 @@
         };
 
         const archInfo = [
-          { k: "SELECTED MODULE · LAYER 1 OF 4", t: "5-Section DVDMS Government Workbench", d: "Clean light-mode tabular ledgers replacing synthetic fallbacks with SQLite/PostgreSQL records. Includes 12 Indian languages, printable Dispatch Challans (CHLN-...), and instant LIVE SSE / sequence updates.", chips: ["Stock Ledger & QC", "Supplier PO Receipt", "DDC FEFO Counter", "Indents & Issue"] },
-          { k: "SELECTED MODULE · LAYER 2 OF 4", t: "FastAPI REST API & Real-Time Event Broker", d: "Handles facility onboarding, CSV/XLSX snapshot validation, DDC dispensing, PO inward receipts, role-gated approvals, audit exports (JSON/CSV), and Cloudflare-safe /api/events/status syncing.", chips: ["facility_ops.py", "cmo_ops.py", "transport_ops.py", "gov_integration.py"] },
-          { k: "SELECTED MODULE · LAYER 3 OF 4", t: "OR-Tools CBC Optimizer, Rules & OSRM", d: "Runs Eq (1)–(8) deterministic safety checks, solves two-stage allocation against FCFS sequential baseline, verifies 2–8°C cold-chain vans, and caches OSRM geometry with offline fallback.", chips: ["redistribution_solver.py", "eligibility_rules.py", "stock_math.py", "transport_router.py"] },
-          { k: "SELECTED MODULE · LAYER 4 OF 4", t: "SQLite WAL / PostgreSQL & Docker Render Cloud", d: "Stores 28 States, 8 UTs, 192 districts, NLEM EDL master, BatchLedger batches, and append-only AuditLedger inside a multi-stage Node + Python 3.12 container deployed on Render.", chips: ["geo_master.py", "batch_ledger.py", "audit_ledger.py", "Dockerfile / render.yaml"] },
+          { k: "SELECTED MODULE · LAYER 1 OF 4", t: "WebGL 3D Road Scene & On-Device OCR", d: "Explore route opens RouteModel.ts 3D animated vehicle playback along OSRM / OpenStreetMap road geometry (held routes block animation). Client-side Tesseract.js scans labels in-browser without uploading raw images.", chips: ["DistrictStory.tsx", "RouteModel.ts", "PhotoReader.tsx", "JourneyMap.tsx"] },
+          { k: "SELECTED MODULE · LAYER 2 OF 4", t: "FastAPI REST API & Scrypt Staff Sessions", d: "Server-enforced two-hour scrypt sessions (access.py) gate approvals, dispatch, PO receipt, DDC dispensing, CSV uploads, and audit exports (JSON/CSV), with Visitor mode cleanly read-only.", chips: ["access.py", "facility_ops.py", "cmo_ops.py", "transport_ops.py"] },
+          { k: "SELECTED MODULE · LAYER 3 OF 4", t: "OR-Tools CBC Optimizer, Rules & OSRM", d: "Runs Eq (1)–(8) deterministic safety checks, solves two-stage allocation against sequential baseline, verifies 2–8°C cold-chain vans, and maps Raichur / OSRM geometry cleanly.", chips: ["redistribution_solver.py", "eligibility_rules.py", "stock_math.py", "transport_router.py"] },
+          { k: "SELECTED MODULE · LAYER 4 OF 4", t: "SQLite WAL Ledger & Expo Video Suite", d: "Stores 28 States, 8 UTs, 192 districts, NLEM EDL master, and append-only AuditLedger inside multi-stage Docker alongside the 3 Expo walkthrough MP4s on Render.", chips: ["geo_master.py", "batch_ledger.py", "audit_ledger.py", "expo/watch.html"] },
         ];
+
+        const expoFilms = {
+          meera: {
+            url: "https://ayugrid-web.onrender.com/expo/meera.mp4",
+            desc: "Meera’s story: Two stores can cover both clinics only when the district coordinates both requests together.",
+            ch: [[0,"At the counter"],[18,"Two requests"],[30,"Nearest store first"],[46,"Plan both together"],[60,"Approval and dispatch"],[90,"Count the packs"],[104,"Meera returns"]],
+          },
+          solver: {
+            url: "https://ayugrid-web.onrender.com/expo/solver.mp4",
+            desc: "Solver experiment: Saved Python runs comparing request order reversal, 15-unit buffer, and expiry-at-arrival checks.",
+            ch: [[0,"Clinic A asks first"],[10,"Reverse the order"],[20,"Keep 15 units"],[30,"Delay the vehicle"],[40,"Check expiry at arrival"],[50,"Inspect the results"]],
+          },
+          walkthrough: {
+            url: "https://ayugrid-web.onrender.com/expo/walkthrough.mp4",
+            desc: "Software tour (6:32): Complete Raichur walkthrough from 63-unit proposal & label scan through Approve -> Dispatch -> Audit.",
+            ch: [[0,"Review 63-unit proposal"],[14,"Inspect the route"],[42,"Cold storage gate"],[84,"Scan printed label"],[154,"Select a facility"],[252,"District review & Approve"],[294,"Dispatch & Receipt"],[350,"Audit & Pilot"]],
+          },
+        };
+        const player = document.getElementById("expo-player");
+        const vcList = document.getElementById("vc-list");
+        const vidDesc = document.getElementById("vid-desc");
+        function loadFilm(key) {
+          const f = expoFilms[key];
+          if (!f || !player) return;
+          player.src = f.url;
+          vidDesc.textContent = f.desc;
+          vcList.innerHTML = "";
+          f.ch.forEach(([sec, name]) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "vc-btn";
+            const mm = Math.floor(sec / 60);
+            const ss = String(sec % 60).padStart(2, "0");
+            b.innerHTML = `<time>${mm}:${ss}</time><span>${name}</span>`;
+            b.onclick = () => { player.currentTime = sec; player.play(); };
+            vcList.appendChild(b);
+          });
+        }
+        document.querySelectorAll("#vid-tabs .vtab").forEach((tb) => {
+          tb.onclick = () => {
+            document.querySelectorAll("#vid-tabs .vtab").forEach((x) => x.classList.remove("active"));
+            tb.classList.add("active");
+            loadFilm(tb.dataset.vid);
+          };
+        });
+        loadFilm("meera");
         document.querySelectorAll("#arch-plates .aplate").forEach((pl) => {
           pl.onclick = () => {
             document.querySelectorAll("#arch-plates .aplate").forEach((x) => x.classList.remove("selected"));
